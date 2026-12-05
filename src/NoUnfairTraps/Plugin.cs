@@ -15,7 +15,7 @@ namespace NoUnfairTrapsMod
     [BepInDependency(TrapEvents.DiceGuid, BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "nine78.nounfairtraps", Name = "No Unfair Traps", Version = "0.3.0";
+        public const string Guid = "nine78.nounfairtraps", Name = "No Unfair Traps", Version = "0.3.1";
         internal const string Description = "Turn off any trap: turrets and spike roof traps are off by default. Host only.";
         internal static ManualLogSource Log;
         internal static ConfigFile Cfg;

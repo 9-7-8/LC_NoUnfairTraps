@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Fixed: with DawnLib installed, the log said "Couldn't hook DawnLib's trap events, so they can still happen: IL Compile Error", and DawnLib's traps were only removed after they had spawned. No Unfair Traps now hooks DawnLib's own spawn hooks instead of the methods they call (those can't be patched on the game's Mono), so switched-off DawnLib traps aren't placed at all again. Inside and outside are hooked separately, and the log says which one, if either, couldn't be.
+
 ## 0.3.0
 
 **Renamed from No Turrets to No Unfair Traps** (new plugin GUID `nine78.nounfairtraps`, so your settings start fresh; remove No Turrets when you install this). Still a pre-release: not run in the game or played in multiplayer yet.
