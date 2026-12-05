@@ -1,5 +1,5 @@
 """python -I tools/make_icon.py
-Draws release/icon.png (256x256) with code alone: a simple turret on its stand, crossed out by a "no" sign."""
+Draws release/icon.png (256x256) with code alone: a ceiling spike trap over a simple turret on its stand, crossed out by a "no" sign."""
 import os
 from PIL import Image, ImageDraw
 
@@ -24,6 +24,10 @@ d.rounded_rectangle(s(84, 92, 160, 140), radius=10 * K, fill=METAL)
 for y in (98, 120):  # two barrels
     d.rectangle(s(158, y, 214, y + 10), fill=METAL)
     d.rectangle(s(208, y - 3, 218, y + 13), fill=DARK)
+# a spike roof trap above it: a plate with spikes pointing down
+d.rectangle(s(70, 50, 186, 60), fill=DARK)
+for x in range(74, 184, 14):
+    d.polygon([((x) * K, 60 * K), ((x + 10) * K, 60 * K), ((x + 5) * K, 80 * K)], fill=METAL)
 # its sensor light
 d.ellipse(s(98, 104, 120, 126), fill=TEAL)
 # the "no" sign over it

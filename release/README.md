@@ -1,70 +1,76 @@
-# No Turrets
+# No Unfair Traps
 
 ![Lethal Company: made for v81](https://img.shields.io/badge/Lethal%20Company-made%20for%20v81-3f9b57?style=flat-square&labelColor=1d1f24)
 [![needs: BepInEx 5](https://img.shields.io/badge/needs-BepInEx%205-3f9b57?style=flat-square&labelColor=1d1f24)](https://thunderstore.io/c/lethal-company/p/BepInEx/BepInExPack/)
 ![status: pre-release](https://img.shields.io/badge/status-pre--release-3f9b57?style=flat-square&labelColor=1d1f24)
-[![licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-3f9b57?style=flat-square&labelColor=1d1f24)](https://github.com/9-7-8/LC_NoTurrets/blob/HEAD/LICENSE)
+[![licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-3f9b57?style=flat-square&labelColor=1d1f24)](https://github.com/9-7-8/LC_NoUnfairTraps/blob/HEAD/LICENSE)
 
-**Sick of turning a corner in the facility and getting shredded by a turret you never had a chance to see?** No
-Turrets takes them out of Lethal Company. No more spinning red lasers, no more crawling past doorways, no more losing
-a full bag of scrap to a machine gun in a hallway. Install it and they're gone.
+**Shredded by a turret you never saw? Flattened by a ceiling that dropped out of nowhere?** No Unfair Traps lets
+you switch off the traps you think are cheap. Out of the box it removes the two worst offenders, **turrets** and
+**spike roof traps** (the ceiling-to-floor crushers), and gives every other trap its own switch: landmines, steam
+valves, and the traps your other mods add.
 
 ## Why install it
 
-- **No more turret deaths.** The game's turrets simply never spawn, on every moon, vanilla or modded.
-- **No more turret days.** With [Brutal Company Minus](https://thunderstore.io/c/lethal-company/p/DrinkableWater/Brutal_Company_Minus/)
-  or [Emergency Dice](https://thunderstore.io/c/lethal-company/p/slayer6409/Emergency_Dice_Updated/) installed, their
-  turret events (Turrets, Outside Turrets, Grabbable Turrets, Mobile Turrets, Warzone; Ship Turret, Turret hell) simply
-  never come up: you get one of their other events instead, so the chaos stays and the turrets don't.
-- **Turrets from any other mod too.** Anything else that drops turrets on you gets them removed a moment after they
-  appear.
-- **Or keep the danger, just change it.** Prefer landmines? Spike traps? Set `ReplaceTurretsWith` and every turret
-  becomes that trap instead, or a random one, so the facility stays just as dangerous, only fairer.
-- **Only the host needs it.** Your friends don't have to install anything: they just won't see turrets in your lobby.
-- **Works out of the box.** On by default, no setup.
+- **Pick your own danger.** One on/off switch per trap. Turrets and spike roof traps start off; everything else stays
+  until you say so.
+- **Works with modded traps.** Traps from other mods get their own switch automatically, by name: Big Bertha and the
+  Old Seamine (Surfaced), banana peels and gullible writing (Bozoros), SCP-106's corrosion traps, and anything new a
+  moon or interior brings.
+- **No more trap days.** With Brutal Company Minus or Emergency Dice installed, their events for switched-off traps
+  (Turrets, Warzone, Spike Traps, Turret hell, Mine overflow and the rest) never come up: you get their other events
+  instead, so the chaos stays.
+- **Or swap them.** Set `ReplaceRemovedWith` to `Landmine`, `Random` or any trap you kept, and the facility stays just
+  as dangerous, only fairer.
+- **Only the host needs it.** Friends don't have to install anything.
 
 ## Problems this fixes
 
 If you've searched for any of these, this mod is for you:
 
 - How to remove or disable turrets in Lethal Company
-- Lethal Company turret too strong / turrets are annoying / turret one-shot
-- No turrets mod for v81
-- Replace turrets with landmines
-- Turret events from other mods ruining runs
-- Brutal Company Minus turrets / Warzone / outside turrets event, how to disable
-- Emergency Dice "Turret hell" or "Ship Turret", how to turn off
+- Disable spike roof trap / ceiling crusher trap / spike trap instakill
+- Turn off landmines, remove traps from the facility
+- Lethal Company traps unfair, turret too strong, v81 trap mod
+- Brutal Company Minus Warzone / Turrets / Spike Traps event, how to turn off
+- Emergency Dice Turret hell / Mine overflow, how to disable
 
 ## Settings
 
 | Setting | Default | What it does |
 |---|---|---|
-| `Enabled` | on | Turrets are removed. |
-| `RemoveTurretEvents` | on | Brutal Company Minus and Emergency Dice never pick their turret events. Their "No Turrets" and "Turret Exploder" stay. |
-| `ReplaceTurretsWith` | `None` | `None` = just remove them. `Random` = a random other trap from that moon. Or the name of one trap, like `Landmine` or `SpikeRoofTrapHazard`. Modded traps work too: the log lists every trap's name when you land. |
+| `Traps/Turrets` | **off** | The game's turrets. |
+| `Traps/SpikeRoofTraps` | **off** | The ceiling-to-floor spike crushers. |
+| `Traps/Landmines` | on | Landmines. |
+| `Traps/SteamValves` | on | Steam valves. |
+| `Traps/<modded trap>` | on | One switch per trap from other mods. The log says "New trap found" when one gets a switch. |
+| `ReplaceRemovedWith` | `None` | `None`, `Random`, or the name of a trap you kept. The log lists every trap's name when you land. |
+| `RemoveTrapEvents` | on | Other mods' events for switched-off traps never come up. |
 
-Change them in `BepInEx/config/nine78.noturrets.cfg` or in LethalConfig (if you have it). Only the host's settings count.
+Change them in `BepInEx/config/nine78.nounfairtraps.cfg` or in LethalConfig. Only the host's settings count.
+
+**Coming from No Turrets?** This is the same mod, renamed. Its settings start fresh: turrets are still off by default.
 
 ## What it leaves alone
 
-**Turrets that are part of another mod's monster** (a turret riding on an enemy, for example), or that belong to
-an item, a player or a vehicle, are left alone, so that mod keeps working. The log says each time it leaves one.
+Traps that are part of a monster (a turret riding on an enemy), an item, a player or a vehicle, so the mods that own
+them keep working. The log says each time it leaves one.
 
 ## Multiplayer and compatibility
 
-- **Host only:** clients don't need it. If they have it, it does nothing on their side.
+- **Host only:** clients don't need it.
 - **Not played in multiplayer yet, and not run in the game yet.** This is a pre-release. If something breaks,
-  please [report it on GitHub](https://github.com/9-7-8/LC_NoTurrets/issues) with your `LogOutput.log` (check it for
-  anything private first).
+  please [report it on GitHub](https://github.com/9-7-8/LC_NoUnfairTraps/issues) with your `LogOutput.log` (check it
+  for anything private first).
 
 ## Links
 
-- Source code and how it works: [LC_NoTurrets on GitHub](https://github.com/9-7-8/LC_NoTurrets)
-- Bugs and ideas: [GitHub issues](https://github.com/9-7-8/LC_NoTurrets/issues)
+- Source code, every trap it knows and how: [LC_NoUnfairTraps on GitHub](https://github.com/9-7-8/LC_NoUnfairTraps)
+- Bugs and ideas: [GitHub issues](https://github.com/9-7-8/LC_NoUnfairTraps/issues)
 
 ## Making a video?
 
-**We'd love to see our mods in YouTube videos!** If you use one, please [open an issue on GitHub](https://github.com/9-7-8/LC_NoTurrets/issues/new) and leave us a comment with the link, so we can watch it.
+**We'd love to see our mods in YouTube videos!** If you use one, please [open an issue on GitHub](https://github.com/9-7-8/LC_NoUnfairTraps/issues/new) and leave us a comment with the link, so we can watch it.
 
 ## Licence
 
@@ -72,15 +78,16 @@ GPL-3.0. It contains nothing from the game or other mods. This is an unofficial 
 
 ## Testing
 
-**Not tested in the game yet, and not tested in multiplayer.** 0.2.0 was built and checked against the game's v81
-code and the two event mods' code; no game run has been made with it so far. Test runs will be listed here as they happen.
+**Not tested in the game yet, and not tested in multiplayer.** 0.3.0 was built and checked against the code of the
+game and of every mod it hooks; no game run has been made with it so far.
 
 <details>
 <summary>Every test run</summary>
 
 | Date | What | Result |
 |---|---|---|
-| 2026-12-04 | 0.1.0: Release build against v81, patch targets checked in the decompiled game code | Builds, 0 warnings. No game run. |
-| 2026-12-04 | 0.2.0: hooks checked in the decompiled code of Brutal Company Minus 0.13.22 and Emergency Dice Updated 1.14.2 | Builds, 0 warnings. No game run. |
+| 2026-12-04 | No Turrets 0.1.0: Release build, patch targets checked in the decompiled v81 code | Builds, 0 warnings. No game run. |
+| 2026-12-04 | No Turrets 0.2.0: hooks checked against Brutal Company Minus 0.13.22 and Emergency Dice Updated 1.14.2 | Builds, 0 warnings. No game run. |
+| 2026-12-04 | 0.3.0: hooks checked against the game, LethalLevelLoader, DawnLib, PSCP106 and the trap mods in a 222-mod pack | Builds, 0 warnings. No game run. |
 
 </details>
