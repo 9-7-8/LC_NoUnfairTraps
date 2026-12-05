@@ -1,13 +1,13 @@
 # No Turrets
 
 A small BepInEx plugin for Lethal Company v81 that **removes turrets**, or swaps each one for another trap. The
-game's own turrets never spawn, and turrets that other mods spawn during a round are removed a moment after they
-appear. This page is for developers and modders. Players want the store page.
+game's own turrets never spawn, turrets that other mods spawn during a round are removed a moment after they
+appear, and other mods' turret events (Brutal Company Minus, Emergency Dice) are kept from being picked. This page is for developers and modders. Players want the store page.
 
 - **Store page (player-facing):** [release/README.md](release/README.md). It is not on Thunderstore yet; the
   Thunderstore-format zip is on the [GitHub releases](https://github.com/9-7-8/LC_NoTurrets/releases) page.
 - **Changelog:** [release/CHANGELOG.md](release/CHANGELOG.md). **Licence:** GPL-3.0, [LICENSE](LICENSE).
-- Plugin GUID `nine78.noturrets`, version 0.1.0. Hard dependency: BepInEx 5. Soft dependency: LethalConfig.
+- Plugin GUID `nine78.noturrets`, version 0.2.0. Hard dependency: BepInEx 5. Soft dependencies: LethalConfig, Brutal Company Minus, Emergency Dice Updated (only so they load first when installed).
 - **Status: pre-release.** It builds and its patch targets were checked against the v81 game code, but **it has not
   been run in the game yet, and has not been played in multiplayer.** See [Testing](#testing).
 
@@ -25,6 +25,8 @@ appear. This page is for developers and modders. Players want the store page.
   follows a monster's head without being its child). Each one left alone gets an Info line in the log with the reason.
 - **Host only.** All decisions are made on the server; clients need nothing. A client with the mod does nothing on its
   own, and a client without it simply never sees the turrets.
+- **Other mods' turret events** are kept out of those mods' random picks (setting `RemoveTurretEvents`, on by
+  default). See [Other mods' turret events](#other-mods-turret-events).
 - One Info line per round, at the end of it, says what was stopped and replaced; one at the start lists the traps
   that moon has (the names `ReplaceTurretsWith` accepts).
 
@@ -33,6 +35,7 @@ appear. This page is for developers and modders. Players want the store page.
 | Setting | Default | What it does |
 |---|---|---|
 | `General/Enabled` | `true` | Remove turrets. Read each time, so a change counts from the next moon. |
+| `General/RemoveTurretEvents` | `true` | Keep the turret events of Brutal Company Minus and Emergency Dice from being picked (only when `Enabled` is on). Brutal Company Minus: checked each time it picks, so a change counts from the next moon. Emergency Dice: its effects are taken out once at start-up, so turning this off needs a game restart. |
 | `General/ReplaceTurretsWith` | `None` | `None` = just remove them. `Random` = a random other trap on this moon (any moon's if it has none; in the mineshaft, only traps allowed there). Or a trap's name, matched against the hazard prefab's name or the `IndoorMapHazardType` asset's name, ignoring case, spaces and other punctuation; a unique start of a name is enough. |
 
 `ReplaceTurretsWith` is a plain text setting, not a dropdown: the list of traps isn't known when settings are bound,
@@ -44,6 +47,44 @@ A name that matches nothing logs one warning listing every name, and turrets are
 another moon that the interior has no spawn points for is skipped by the game itself (it logs
 `NO SPAWNERS WERE COMPATIBLE...`), so for the game's own turret entries that means no replacement either.
 
+## Other mods' turret events
+
+The plugin DLLs of a 219-mod v81 pack were searched for "turret" in any case, in both UTF-8 and UTF-16 (code
+strings), and every hit was decompiled with ilspycmd and read. Only two mods have events or day types that bring
+turrets. Both are soft dependencies: each is found by its BepInEx GUID through `Chainloader.PluginInfos` and reached
+by reflection, so nothing happens when it isn't installed, and a version with different names logs one warning and
+is left alone (its events can then still happen).
+
+| Mod | Version checked | GUID | What it does with turrets | What No Turrets does |
+|---|---|---|---|---|
+| [Brutal Company Minus](https://thunderstore.io/c/lethal-company/p/DrinkableWater/Brutal_Company_Minus/) | 0.13.22 | `Drinkable.BrutalCompanyMinus` | Events `Turrets` (more indoor turrets), `OutsideTurrets` (turrets outside), `GrabbableTurrets` (turrets that turn into scrap), `MobileTurrets` (Moonswept's walking turret enemy, only with Moonswept), `Warzone` (turrets and landmines inside and out, plus a bombardment). `Nutcracker` and any event set up in its config to "spawn with" one of these pull them in. | Left out of the pick, so the other events' weights renormalize; also removed from every event's "spawn with" list for the pick. `Execute` of those five is skipped as a backstop (events forced from its terminal). Its `NoTurrets` event is left in. |
+| [Emergency Dice Updated](https://thunderstore.io/c/lethal-company/p/slayer6409/Emergency_Dice_Updated/) | 1.14.2 | `Theronguard.EmergencyDice` | Effects `Ship Turret` (turrets near the ship) and `Turret hell` (more turrets inside, firing faster). | Taken out of the lists a die rolls from, so other effects come up instead. The two methods that place the turrets are skipped on the host as a backstop. `Turret Exploder` (blows up turrets) stays. |
+
+**Found and not covered, on purpose:**
+- Emergency Dice's `Flashers`, `Paparazzi` and `Chrome Dome` place Code Rebirth's *flash* turret (`FlashTurretUpdated`,
+  a blinding camera trap with no `Turret` component), and `Roomba Beartraps` has a laser: none of them is a gun
+  turret, so they stay. Easy to add if wanted.
+- [Moonswept](https://thunderstore.io/c/lethal-company/p/MoonsweptTeam/Moonswept/) 1.4.0 has a walking turret
+  *monster* (`MovingTurret : EnemyAI`). It's a monster, not an event, so it stays (and any turret under an `EnemyAI`
+  is left alone anyway).
+- Mods that only read, patch or react to turrets (no spawning): Lethal Anomalies 0.3.1 (keeps a reference to the
+  turret hazard, never spawns one), SnowyLib 1.28.0 (a navmesh helper whose log text says "turret"), DawnLib (the
+  vanilla turret's registry key), Kill It With Shovel, Lategame Upgrades, HazardControl, Coroner and its integrations,
+  ProjectSCP (Item and Heavy Item SCPs), Biodiversity, Locker, and our own Company R&D (a turret item model).
+
+### Patched methods in those mods
+
+| Method | Patch |
+|---|---|
+| `BrutalCompanyMinus.Minus.EventManager.ChooseEvents(out List<MEvent>)` | Prefix + finalizer (host only): `EventManager.events` swapped for a copy without the five events, each event's `EventsToSpawnWith` for a copy without them; both put back in the finalizer, even after an error. |
+| `BrutalCompanyMinus.Minus.Events.{Turrets, OutsideTurrets, GrabbableTurrets, MobileTurrets, Warzone}.Execute()` | Prefix: skipped on the host. |
+| `MysteryDice.Dice.DieBehaviour.Config()`, `MysteryDice.MysteryDice.RegisterNewEffect`, `MysteryDice.MysteryDice.MainRegisterNewEffect` | Postfix: removes `ShipTurret` and `TurretHell` from `DieBehaviour.AllowedEffects`, `AwfulEffects`, `BadEffects`, `GoodEffects`, `GreatEffects`, `MixedEffects` and `DiceGalAI.GalEffects`. Also done once at No Turrets' start-up (Emergency Dice loads first). `AllEffects` / `CompleteEffects` are left alone: its debug menu looks effects up there by name. |
+| `MysteryDice.Dice.DieBehaviour.SetupDiceEffects()` | Prefix: the same clean-up, just before a die copies `AllowedEffects`. |
+| `MysteryDice.Effects.ShipTurret.SpawnTurretsShip(int)`, `MysteryDice.Effects.TurretHell.SpawnTurrets(int)` | Prefix: skipped on the host. |
+
+Clients of Emergency Dice are sent the host's `AllowedEffects`, so a host with No Turrets keeps the effects off for
+everyone. A client with No Turrets also takes them out of its own lists.
+
 ## How it works
 
 ### Files
@@ -51,6 +92,7 @@ another moon that the interior has no spawn points for is skipped by the game it
 - `src/NoTurrets/Plugin.cs`: binds the two settings, registers them with LethalConfig, applies the patches.
 - `src/NoTurrets/TurretBlocker.cs`: `TurretBlocker` (the patches), `Traps` (listing, matching and picking the other
   traps), `Runner` (a hidden `DontDestroyOnLoad` object the short waits run on).
+- `src/NoTurrets/TurretEvents.cs`: the Brutal Company Minus and Emergency Dice hooks (reflection only).
 - `src/NoTurrets/LethalConfigSupport.cs`: the same LethalConfig helper as in our other mods (only touches
   LethalConfig's types when it's installed).
 
@@ -77,9 +119,9 @@ Notes:
 
 ### Integrations
 
-- **Other mods' turret events** (for example Brutal Company Minus's turret events, Emergency Dice's turret rolls):
-  handled by the `Turret.Start` patch if they spawn plain turrets. Events that add turrets to the level's hazard list
-  instead are handled by the `SpawnMapObjects` patch. Neither mod was installed in any run: not tested.
+- **Other mods' turret events:** see above. Any turret event that still gets through (another mod, or a forced one)
+  is caught by the `Turret.Start` patch if it spawns plain turrets, or by the `SpawnMapObjects` patch if it adds them
+  to the level's hazard list. Neither mod was installed in any run: not tested.
 - **Turrets on monsters** (Toil-Head and similar): left alone on purpose. If such a mod's turret is neither a child
   of the monster nor carries a script of that mod, it would be removed, which could break that mod. Not tested.
 - **Modded traps** registered through LethalLib, DawnLib or LethalLevelLoader appear in the levels' hazard lists and
@@ -101,14 +143,15 @@ the command line). It never copies the build anywhere. The release zip holds onl
 
 ## Testing
 
-**Honest status for 0.1.0: no game run at all.**
+**Honest status for 0.2.0: no game run at all.**
 
 - Done: the Release build compiles with no warnings against v81's `Assembly-CSharp` (publicized), and every patched
   method and field was checked in the decompiled v81 code (`RoundManager.SpawnMapObjects`,
   `RoundManager.currentLevel`, `SelectableLevel.indoorMapHazards`, `IndoorMapHazard`, `IndoorMapHazardType`,
   `RoundManager.increasedMapHazardSpawnRateIndex`, `RoundManager.mapPropsContainer`, `Turret.Start`,
-  `RoundManager.DespawnPropsAtEndOfRound`).
-- Not done: an automated solo load check (the game was in use when this was built), any landing, any replacement
+  `RoundManager.DespawnPropsAtEndOfRound`). 0.2.0's hooks were checked against Brutal Company Minus 0.13.22 and
+  Emergency Dice Updated 1.14.2, decompiled from that pack's copies.
+- Not done: whether the hooks attach in the game with those two mods, any day with them, an automated solo load check (the game was in use when this was built), any landing, any replacement
   trap, any other mod's turrets, LethalConfig's menu, and multiplayer. A two-player session is planned before this
   stops being a pre-release.
 

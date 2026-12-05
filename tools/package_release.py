@@ -16,7 +16,7 @@ manifest = {
     "name": "No_Turrets",
     "version_number": version,
     "website_url": "https://github.com/9-7-8/LC_NoTurrets",
-    "description": "Turrets are gone. Stops the game's turrets from spawning and removes ones other mods spawn, or swaps them for another trap (landmine, spike trap, random, or a modded one). Host only.",
+    "description": "Turrets are gone. Stops the game's turrets, removes ones other mods spawn, keeps Brutal Company Minus and Emergency Dice turret events from coming up, or swaps turrets for another trap. Host only.",
     "dependencies": ["BepInEx-BepInExPack-5.4.2305"],
 }
 assert len(manifest["description"]) <= 250, len(manifest["description"])

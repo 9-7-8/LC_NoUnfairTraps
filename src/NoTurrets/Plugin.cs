@@ -9,12 +9,16 @@ namespace NoTurretsMod
     /// decides anything: clients with or without it simply see no turrets.</summary>
     [BepInPlugin(Guid, Name, Version)]
     [BepInDependency("ainavt.lc.lethalconfig", BepInDependency.DependencyFlags.SoftDependency)]
+    // soft: only so they load first when installed (their turret events are taken out once they've registered them)
+    [BepInDependency(TurretEvents.BcmGuid, BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency(TurretEvents.DiceGuid, BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "nine78.noturrets", Name = "No Turrets", Version = "0.1.0";
+        public const string Guid = "nine78.noturrets", Name = "No Turrets", Version = "0.2.0";
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> Enabled;
         internal static ConfigEntry<string> ReplaceWith;
+        internal static ConfigEntry<bool> RemoveEvents;
 
         internal static bool On => Enabled == null || Enabled.Value;
 
@@ -29,9 +33,15 @@ namespace NoTurretsMod
                 "(any other moon's if it has none). Or type the name of one trap, for example Landmine or SpikeRoofTrapHazard (modded traps work too: " +
                 "the log lists the names on each moon, in a line starting \"Traps on\"). Case, spaces and underscores don't matter, and the start of a name is enough. " +
                 "The game's turrets become that many of the chosen trap, placed where the game puts that trap. Only the host's setting counts.");
-            LethalConfigSupport.TryRegister(Config, "Removes turrets, or swaps them for another trap. Host only.", Logger,
+            RemoveEvents = Config.Bind("General", "RemoveTurretEvents", true,
+                "Also stop other mods' turret events from happening: Brutal Company Minus (Turrets, OutsideTurrets, GrabbableTurrets, MobileTurrets, Warzone) " +
+                "and Emergency Dice (Ship Turret, Turret hell). They're taken out of the pick, so other events come up instead. Does nothing when those mods " +
+                "aren't installed, or when Enabled is off. Only the host's setting counts for Brutal Company Minus. Restart the game after turning it off, to get the dice effects back.");
+            LethalConfigSupport.TryRegister(Config, "Removes turrets (and other mods' turret events), or swaps them for another trap. Host only.", Logger,
                 "General/Enabled", "General/ReplaceTurretsWith");
-            new Harmony(Guid).PatchAll(typeof(Plugin).Assembly);
+            var harmony = new Harmony(Guid);
+            harmony.PatchAll(typeof(Plugin).Assembly);
+            TurretEvents.Setup(harmony);
             Log.LogInfo($"{Name} {Version} loaded{(On ? "" : "; it's turned off in the settings")}");
         }
     }
