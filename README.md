@@ -73,12 +73,15 @@ bundle read (scripts, GameObjects, `SpawnSyncedObject` / `RandomMapObject` targe
   prefix (priority 200) and takes them out in a postfix (200). Our prefix runs last (`Priority.Last`,
   `HarmonyAfter`) so it sees them; the real list is put back in a postfix that runs first (`Priority.First`,
   `HarmonyBefore`) so LLL's postfix can take its entries out of the real list; a finalizer does it after an error.
-- **DawnLib 0.9.27** (`com.github.teamxiaolan.dawnlib`) sets its inside traps' curves, and adds missing entries, in a
-  MonoMod hook on `SpawnMapObjects` (`MapObjectRegistrationHandler.UpdateIndoorMapHazardSpawnWeightsOnLevel`), whose
-  order against Harmony isn't fixed. A postfix on that method filters the list again. Outside, a prefix on
-  `MapObjectRegistrationHandler.HandleSpawningOutsideObjects` skips switched-off traps on the host, **only for
-  networked ones**: non-networked outside objects are placed by every player from the same random numbers, and
-  skipping one on the host alone would move everyone else's.
+- **DawnLib 0.9.27** (`com.github.teamxiaolan.dawnlib`) sets its inside traps' curves, and adds missing entries, in its
+  MonoMod hook on `SpawnMapObjects` (`MapObjectRegistrationHandler.UpdateMapObjectSpawnWeights`, which calls
+  `UpdateIndoorMapHazardSpawnWeightsOnLevel`), whose order against Harmony isn't fixed. A transpiler on that hook adds a
+  call right after the curve update that filters the list again. Outside, a transpiler on its `SpawnOutsideHazards` hook
+  (`SpawnOutsideMapObjects`) sends each `HandleSpawningOutsideObjects` call through No Unfair Traps, which skips
+  switched-off traps on the host, **only for networked ones**: non-networked outside objects are placed by every player
+  from the same random numbers, and skipping one on the host alone would move everyone else's.
+  0.3.0 patched the two called methods directly; on the game's Mono a Harmony copy of them fails to compile ("IL Compile
+  Error"; both call DawnLib's generic `GetFor(in SpawnWeightContext)`), so 0.3.1 patches the hooks that call them instead.
 
 **Found and not covered:**
 - Non-networked DawnLib outside objects that are switched off still appear (see above). Whether the Bozoros banana
@@ -128,8 +131,8 @@ logs one warning and is still tried; anything not found is skipped.
 | `MysteryDice.Dice.DieBehaviour.Config()`, `MysteryDice.MysteryDice.RegisterNewEffect`, `MainRegisterNewEffect` | Postfix: removes blocked effects from `DieBehaviour.AllowedEffects`, `AwfulEffects`, `BadEffects`, `GoodEffects`, `GreatEffects`, `MixedEffects` and `DiceGalAI.GalEffects` (also once at start-up). `AllEffects` / `CompleteEffects` are left alone: its debug menu looks effects up there by name. |
 | `MysteryDice.Dice.DieBehaviour.SetupDiceEffects()` | Prefix: the same clean-up before a die copies `AllowedEffects`. |
 | `MysteryDice.Effects.ShipTurret.SpawnTurretsShip`, `TurretHell.SpawnTurrets`, `MineOverflow.SpawnMoreMines`, `MineOverflowOutside.SpawnMoreMinesOutside`, `BIGSpike.SpawnBIGSpike`, `SpikeOverflowOutside.SpawnSpikeOutside` | Prefix: skipped on the host while its trap is off. |
-| `Dawn.MapObjectRegistrationHandler.UpdateIndoorMapHazardSpawnWeightsOnLevel(SelectableLevel)` | Postfix: filters the swapped list again. |
-| `Dawn.MapObjectRegistrationHandler.HandleSpawningOutsideObjects(...)` | Prefix: skips a switched-off networked outside trap on the host. |
+| `Dawn.MapObjectRegistrationHandler.UpdateMapObjectSpawnWeights(orig_SpawnMapObjects, RoundManager)` (DawnLib's hook) | Transpiler: after its `UpdateIndoorMapHazardSpawnWeightsOnLevel` call, filters the swapped list again. |
+| `Dawn.MapObjectRegistrationHandler.SpawnOutsideMapObjects(orig_SpawnOutsideHazards, RoundManager)` (DawnLib's hook) | Transpiler: its `HandleSpawningOutsideObjects` call goes through No Unfair Traps, which skips a switched-off networked outside trap on the host. |
 | `SCP106.Scripts.SCP106EnemyAI.Update()` | Prefix (host): keeps `createTrapTimer` at `createTrapDelay` while its trap is off. |
 
 Notes:
@@ -164,7 +167,15 @@ build anywhere. The release zip holds only `manifest.json`, `icon.png`, `README.
 
 ## Testing
 
-**Honest status for 0.3.0: no game run at all.**
+**0.3.1 (2026-12-05), one automated solo run** (a profile with only Bozoros 3.0.4, DawnLib 0.9.27, LethalLevelLoader and their
+libraries, Banana peels and Gullible writing switched off; Modpack Builder smoke test with Blame Finder): main menu, new save,
+landing on Experimentation, death, ship leaving: 0 errors, 0 exceptions. The log showed "DawnLib found: its traps follow
+their switches inside and (networked ones) outside" (0.3.0's "IL Compile Error" warning is gone), "DawnLib outside trap
+BozorosBananaPeel not placed: BananaPeels is switched off", and the round line "the game's trap entries switched off:
+Turrets x1, BananaPeels x1, GullibleWriting x1". Still not tested: a replacement trap, removal of traps spawned another way, the
+Brutal Company Minus / Emergency Dice events in play, and multiplayer.
+
+**Status for 0.3.0: no game run at all.**
 
 - Done: the Release build compiles with no warnings; every patched method and field was checked in decompiled code:
   the game (v81), Brutal Company Minus 0.13.22, Emergency Dice Updated 1.14.2, LethalLevelLoader 1.7.13, DawnLib

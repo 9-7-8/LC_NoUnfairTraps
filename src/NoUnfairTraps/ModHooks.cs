@@ -23,42 +23,112 @@ namespace NoUnfairTrapsMod
         // ---- DawnLib ----
 
         static PropertyInfo parentInfo, hasNetworkObject, outsideObject;
+        static MethodInfo weightsMethod, outsideMethod;
 
-        /// <summary>DawnLib (used by Surfaced, Bozoros, Rats and others) sets its inside traps' curves in a hook on
-        /// SpawnMapObjects and places its outside traps itself, one call of HandleSpawningOutsideObjects per trap.</summary>
+        /// <summary>DawnLib (used by Surfaced, Bozoros, Rats and others) sets its inside traps' curves in its hook on
+        /// SpawnMapObjects (UpdateMapObjectSpawnWeights, which calls UpdateIndoorMapHazardSpawnWeightsOnLevel), and places
+        /// its outside traps in its hook on SpawnOutsideHazards (SpawnOutsideMapObjects, one call of
+        /// HandleSpawningOutsideObjects per trap). Those two hooks are patched, not the methods they call: the called
+        /// methods use DawnLib's generic GetFor(in SpawnWeightContext), and a Harmony copy of them fails to compile on the
+        /// game's Mono ("IL Compile Error", 0.3.0). Each part is hooked on its own, so one failing leaves the other.</summary>
         static void Dawn(Harmony harmony)
         {
             var handler = AccessTools.TypeByName("Dawn.MapObjectRegistrationHandler") ?? throw new Exception("no MapObjectRegistrationHandler");
-            var weights = AccessTools.Method(handler, "UpdateIndoorMapHazardSpawnWeightsOnLevel") ?? throw new Exception("no UpdateIndoorMapHazardSpawnWeightsOnLevel");
-            harmony.Patch(weights, postfix: new HarmonyMethod(typeof(ModHooks), nameof(AfterDawnWeights)));
-            var outside = AccessTools.Method(handler, "HandleSpawningOutsideObjects");
+            weightsMethod = AccessTools.Method(handler, "UpdateIndoorMapHazardSpawnWeightsOnLevel");
+            outsideMethod = AccessTools.Method(handler, "HandleSpawningOutsideObjects");
+            bool inside = false, outside = false;
+            try
+            {
+                var hook = AccessTools.GetDeclaredMethods(handler).FirstOrDefault(m => m.Name == "UpdateMapObjectSpawnWeights"
+                    && m.GetParameters().Length == 2 && m.GetParameters()[0].ParameterType.Name == "orig_SpawnMapObjects");
+                if (weightsMethod != null && hook != null)
+                {
+                    harmony.Patch(hook, transpiler: new HarmonyMethod(typeof(ModHooks), nameof(InsideTranspiler)));
+                    inside = insideCalls > 0;
+                }
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("DawnLib inside traps: couldn't hook its curve update: " + e.Message); }
+
             var info = AccessTools.TypeByName("Dawn.DawnOutsideMapObjectInfo");
             var parent = AccessTools.TypeByName("Dawn.DawnMapObjectInfo");
             parentInfo = info == null ? null : AccessTools.Property(info, "ParentInfo");
             outsideObject = info == null ? null : AccessTools.Property(info, "SpawnableOutsideObject");
             hasNetworkObject = parent == null ? null : AccessTools.Property(parent, "HasNetworkObject");
-            if (outside != null && parentInfo != null && outsideObject != null && hasNetworkObject != null)
-                harmony.Patch(outside, prefix: new HarmonyMethod(typeof(ModHooks), nameof(BeforeDawnOutside)));
-            else Plugin.Log.LogWarning("DawnLib: couldn't find how it places outside traps, so switched-off outside traps are only removed after they spawn.");
-            Plugin.Log.LogInfo("DawnLib found: its traps follow their switches inside and (networked ones) outside.");
+            try
+            {
+                var spawner = AccessTools.Method(handler, "SpawnOutsideMapObjects");
+                if (spawner != null && outsideMethod != null && outsideMethod.GetParameters().Length == 8
+                    && parentInfo != null && outsideObject != null && hasNetworkObject != null)
+                {
+                    harmony.Patch(spawner, transpiler: new HarmonyMethod(typeof(ModHooks), nameof(OutsideTranspiler)));
+                    outside = outsideCalls > 0;
+                }
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("DawnLib outside traps: couldn't hook its placement: " + e.Message); }
+
+            if (!inside) Plugin.Log.LogWarning("DawnLib: couldn't hook how it sets its inside traps' numbers, so switched-off inside traps are only removed after they spawn.");
+            if (!outside) Plugin.Log.LogWarning("DawnLib: couldn't hook how it places outside traps, so switched-off outside traps are only removed after they spawn.");
+            if (inside && outside) Plugin.Log.LogInfo("DawnLib found: its traps follow their switches inside and (networked ones) outside.");
         }
 
-        static void AfterDawnWeights(SelectableLevel level) => TrapBlocker.AfterDawnWeights(level);
+        static int insideCalls, outsideCalls;
+
+        /// <summary>Right after DawnLib's hook sets the inside traps' curves, before the game places them, filter again.</summary>
+        static System.Collections.Generic.IEnumerable<CodeInstruction> InsideTranspiler(System.Collections.Generic.IEnumerable<CodeInstruction> code)
+        {
+            insideCalls = 0;
+            foreach (var c in code)
+            {
+                yield return c;
+                if (c.Calls(weightsMethod)) { insideCalls++; yield return new CodeInstruction(System.Reflection.Emit.OpCodes.Call, AccessTools.Method(typeof(ModHooks), nameof(AfterDawnWeights))); }
+            }
+        }
+
+        static void AfterDawnWeights()
+        {
+            var rm = RoundManager.Instance;
+            if (rm != null) TrapBlocker.AfterDawnWeights(rm.currentLevel);
+        }
+
+        /// <summary>DawnLib's outside placement call goes through DawnOutside instead (same arguments, all classes, so
+        /// they can be passed as object), which skips switched-off traps and otherwise calls DawnLib's method.</summary>
+        static System.Collections.Generic.IEnumerable<CodeInstruction> OutsideTranspiler(System.Collections.Generic.IEnumerable<CodeInstruction> code)
+        {
+            outsideCalls = 0;
+            foreach (var c in code)
+            {
+                if (c.Calls(outsideMethod)) { outsideCalls++; c.opcode = System.Reflection.Emit.OpCodes.Call; c.operand = AccessTools.Method(typeof(ModHooks), nameof(DawnOutside)); }
+                yield return c;
+            }
+        }
+
+        static void DawnOutside(object info, object occupied, object everyoneRandom, object serverRandom, object entrances, object shipPath, object denial, object landingNode)
+        {
+            if (SkipDawnOutside(info)) return;
+            try { outsideMethod.Invoke(null, new[] { info, occupied, everyoneRandom, serverRandom, entrances, shipPath, denial, landingNode }); }
+            catch (TargetInvocationException e) when (e.InnerException != null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerException).Throw();
+            }
+        }
 
         /// <summary>Skips placing a switched-off outside trap, on the host and only for networked ones: non-networked
         /// outside objects are placed by every player with the same random numbers, and skipping one on the host alone
         /// would move everyone else's.</summary>
-        static bool BeforeDawnOutside(object[] __args)
+        static bool SkipDawnOutside(object info)
         {
             try
             {
-                if (!Plugin.On || !Server || __args.Length == 0 || __args[0] == null) return true;
-                var parent = parentInfo.GetValue(__args[0]);
-                if (parent == null || !(hasNetworkObject.GetValue(parent) is bool net) || !net) return true;
-                var prefab = (outsideObject.GetValue(__args[0]) as SpawnableOutsideObject)?.prefabToSpawn;
-                return !Traps.IsOff(Traps.KindOfHazard(prefab));
+                if (!Plugin.On || !Server || info == null) return false;
+                var parent = parentInfo.GetValue(info);
+                if (parent == null || !(hasNetworkObject.GetValue(parent) is bool net) || !net) return false;
+                var prefab = (outsideObject.GetValue(info) as SpawnableOutsideObject)?.prefabToSpawn;
+                string kind = Traps.KindOfHazard(prefab);
+                if (!Traps.IsOff(kind)) return false;
+                Plugin.Log.LogInfo($"DawnLib outside trap {(prefab != null ? prefab.name : "?")} not placed: {kind} is switched off.");
+                return true;
             }
-            catch (Exception e) { Plugin.Log.LogWarning("DawnLib outside trap check failed: " + e.Message); return true; }
+            catch (Exception e) { Plugin.Log.LogWarning("DawnLib outside trap check failed: " + e.Message); return false; }
         }
 
         // ---- PSCP106 ----
