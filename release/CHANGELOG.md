@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+**Renamed from No Turrets to No Unfair Traps** (new plugin GUID `nine78.nounfairtraps`, so your settings start fresh; remove No Turrets when you install this). Still a pre-release: not run in the game or played in multiplayer yet.
+
+- **New: one on/off switch per trap.** Turrets and spike roof traps are off by default; landmines, steam valves and every modded trap stay on until you switch them off. Modded traps get their switch automatically (Surfaced's Big Bertha and Old Seamine, Bozoros's banana peels and gullible writing, SCP-106's corrosion traps, Rats' nests, and anything in a moon's trap list).
+- `ReplaceTurretsWith` is now `ReplaceRemovedWith`, for every switched-off trap.
+- `RemoveTurretEvents` is now `RemoveTrapEvents`: Brutal Company Minus and Emergency Dice events follow their trap's switch, landmine and spike trap events included.
+- Works with LethalLevelLoader interiors' own traps and DawnLib traps (inside, and networked ones outside).
+
 ## 0.2.0
 
 Still a pre-release: not run in the game or played in multiplayer yet.

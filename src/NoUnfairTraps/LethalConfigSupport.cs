@@ -6,7 +6,7 @@ using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 
-namespace NoTurretsMod
+namespace NoUnfairTrapsMod
 {
     /// <summary>LethalConfig support (soft dependency): every setting shows in LethalConfig's in-game menu with the right
     /// control. Ranged numbers become sliders, enums and value lists dropdowns, true/false a checkbox, everything else an
