@@ -12,8 +12,12 @@ a full bag of scrap to a machine gun in a hallway. Install it and they're gone.
 ## Why install it
 
 - **No more turret deaths.** The game's turrets simply never spawn, on every moon, vanilla or modded.
-- **Turrets from other mods too.** Random events and dice rolls that drop turrets on you get them removed a moment
-  after they appear.
+- **No more turret days.** With [Brutal Company Minus](https://thunderstore.io/c/lethal-company/p/DrinkableWater/Brutal_Company_Minus/)
+  or [Emergency Dice](https://thunderstore.io/c/lethal-company/p/slayer6409/Emergency_Dice_Updated/) installed, their
+  turret events (Turrets, Outside Turrets, Grabbable Turrets, Mobile Turrets, Warzone; Ship Turret, Turret hell) simply
+  never come up: you get one of their other events instead, so the chaos stays and the turrets don't.
+- **Turrets from any other mod too.** Anything else that drops turrets on you gets them removed a moment after they
+  appear.
 - **Or keep the danger, just change it.** Prefer landmines? Spike traps? Set `ReplaceTurretsWith` and every turret
   becomes that trap instead, or a random one, so the facility stays just as dangerous, only fairer.
 - **Only the host needs it.** Your friends don't have to install anything: they just won't see turrets in your lobby.
@@ -28,12 +32,15 @@ If you've searched for any of these, this mod is for you:
 - No turrets mod for v81
 - Replace turrets with landmines
 - Turret events from other mods ruining runs
+- Brutal Company Minus turrets / Warzone / outside turrets event, how to disable
+- Emergency Dice "Turret hell" or "Ship Turret", how to turn off
 
 ## Settings
 
 | Setting | Default | What it does |
 |---|---|---|
 | `Enabled` | on | Turrets are removed. |
+| `RemoveTurretEvents` | on | Brutal Company Minus and Emergency Dice never pick their turret events. Their "No Turrets" and "Turret Exploder" stay. |
 | `ReplaceTurretsWith` | `None` | `None` = just remove them. `Random` = a random other trap from that moon. Or the name of one trap, like `Landmine` or `SpikeRoofTrapHazard`. Modded traps work too: the log lists every trap's name when you land. |
 
 Change them in `BepInEx/config/nine78.noturrets.cfg` or in LethalConfig (if you have it). Only the host's settings count.
@@ -65,14 +72,15 @@ GPL-3.0. It contains nothing from the game or other mods. This is an unofficial 
 
 ## Testing
 
-**Not tested in the game yet, and not tested in multiplayer.** 0.1.0 was built and checked against the game's v81
-code; no game run has been made with it so far. Test runs will be listed here as they happen.
+**Not tested in the game yet, and not tested in multiplayer.** 0.2.0 was built and checked against the game's v81
+code and the two event mods' code; no game run has been made with it so far. Test runs will be listed here as they happen.
 
 <details>
 <summary>Every test run</summary>
 
 | Date | What | Result |
 |---|---|---|
-| 2026-12-04 | Release build against v81, patch targets checked in the decompiled game code | Builds, 0 warnings. No game run. |
+| 2026-12-04 | 0.1.0: Release build against v81, patch targets checked in the decompiled game code | Builds, 0 warnings. No game run. |
+| 2026-12-04 | 0.2.0: hooks checked in the decompiled code of Brutal Company Minus 0.13.22 and Emergency Dice Updated 1.14.2 | Builds, 0 warnings. No game run. |
 
 </details>
