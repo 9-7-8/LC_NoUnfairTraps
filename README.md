@@ -15,7 +15,7 @@ the store page.
   0.1.0 and 0.2.0) until 0.3.0: new GUID, so settings start fresh.
 - Hard dependency: BepInEx 5. Soft dependencies (only so they load first when installed): LethalConfig, Brutal
   Company Minus, Emergency Dice Updated, Company R&D (0.4.0: its `Api.AddUnlock` / `Api.IsResearched`, in the Company R&D build after 2026-12-08). Other mods are found at run time by GUID and reached by reflection.
-- **Status: pre-release.** 0.4.0 ran in the game: solo on Titan and Artifice (with and without Company R&D) and with two
+- **Status: pre-release.** 0.4.1 ran in the game without Company R&D on its defaults (solo Titan, LAN). 0.4.0 ran in the game: solo on Titan and Artifice (with and without Company R&D) and with two
   game copies over LAN; not played by two people yet. See [Testing](#testing).
 
 ## What it does
@@ -29,7 +29,8 @@ the store page.
   - `CompanyRnD` (default for every known trap, her answer to queue question 38, 2026-12-08): as in the game until
     Company R&D has researched that trap's project ("Turret Shut-Off", "Landmine Shut-Off", "Spike Trap Shut-Off", ...,
     added through `CompanyRnD.Api.AddUnlock` by reflection while the Mode is CompanyRnD), then like `SpawnOff`. Without
-    Company R&D it works as `Vanilla`, with one warning in the log. A trap found only in a moon's trap list starts as
+    Company R&D (0.4.1, her answer Q54, "Like 0.3"): turrets and spike roof traps act as `SpawnOff`, every other trap as
+    `Vanilla` (`Traps.NoCrdDefault`), with one warning in the log; the start-up line says which. A trap found only in a moon's trap list starts as
     `Vanilla`, because those lists also hold things that aren't traps (a 2026-12-08 run found `MedKitMap` and `DataPC`).
   - `Vanilla`: as in the game.
 - **Switching one back on** (both ways, her answer to Q38): hold E at it (`Switch on : [E]`, a trigger box at the
@@ -190,6 +191,16 @@ build anywhere. The release zip holds only `manifest.json`, `icon.png`, `README.
 `CHANGELOG.md`, `LICENSE` and `BepInEx/plugins/NoUnfairTraps/NoUnfairTraps.dll`.
 
 ## Testing
+
+**0.4.1 (2026-12-09), game test without Company R&D on the default modes** (Debug build, `--nut-test --nut-defaults`,
+Modpack Builder's smoke test with the Core essentials set and Blame Finder; every Mode left on `CompanyRnD`):
+
+| Run | Moon | Result |
+|---|---|---|
+| solo 1 | Titan | No turrets rolled, so the turret check failed (a test fault: it needed one). 2 spike traps off, 2 landmines on as in the game, one warning in the log, E and terminal codes work. The start-up line listed Landmines as switched off: fixed to say what each trap does. |
+| solo 2 | Titan | 2 turrets and 1 spike trap off, 1 landmine on. All pass. |
+| solo 3 | Titan | 1 turret and 1 spike trap off, no landmines rolled. All pass. |
+| LAN, two game copies, release zip | Titan | Smoke test (menu, join, land, client death, orbit): 0 host/client differences, the warning once on each side, 0 reparent errors, nothing from No Unfair Traps in Blame Finder's reports. |
 
 **0.4.0 (2026-12-08), game test** (Debug build, `--nut-test`, Modpack Builder's smoke test with the Core essentials set,
 Modpack Harmonizer 0.1.24 and Blame Finder; Turrets and SpikeRoofTraps on SpawnOff, Landmines on Hide):

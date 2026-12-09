@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Changed: without Company R&D, the default `CompanyRnD` mode now works like 0.3 did: turrets and spike roof traps spawn switched off (hold E or type their terminal code to switch one on), every other trap works as in the game. The log says so once. In 0.4.0 it did nothing without Company R&D. Set a trap's Mode to choose yourself.
+- The start-up line now says what `CompanyRnD` means for each trap when Company R&D isn't installed.
+
 ## 0.4.0
 
 - New: four choices per trap instead of on/off, each trap in its own settings section: `Hide` (never spawns, the old "off"), `SpawnOff` (spawns switched off), `CompanyRnD` (switched off once Company R&D has researched it; as in the game until then, and without Company R&D) or `Vanilla`.

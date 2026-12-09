@@ -14,13 +14,15 @@ namespace NoUnfairTrapsMod
     /// Lines start "NUT FACT" / "NUT PASS|FAIL".</summary>
     internal static class SelfTest
     {
-        static bool crd;
+        static bool crd, defaults;
 
         internal static void Start()
         {
             if (!Environment.GetCommandLineArgs().Contains("--nut-test")) return;
             crd = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(Traps.CrdGuid);
-            if (!crd)
+            // --nut-defaults (5hp): keep every Mode at its default (CompanyRnD) without Company R&D: 0.3's behaviour is expected
+            defaults = !crd && Environment.GetCommandLineArgs().Contains("--nut-defaults");
+            if (!crd && !defaults)
             {
                 Plugin.Cfg.Bind("Trap: " + Traps.Turrets, "Mode", TrapMode.CompanyRnD).Value = TrapMode.SpawnOff;
                 Plugin.Cfg.Bind("Trap: " + Traps.Landmines, "Mode", TrapMode.CompanyRnD).Value = TrapMode.Hide;
@@ -29,7 +31,7 @@ namespace NoUnfairTrapsMod
             var go = new GameObject("NoUnfairTrapsSelfTest") { hideFlags = HideFlags.HideAndDontSave };
             UnityEngine.Object.DontDestroyOnLoad(go);
             go.AddComponent<Runner>();
-            Plugin.Log.LogInfo($"NUT game test armed ({(crd ? "with" : "without")} Company R&D)");
+            Plugin.Log.LogInfo($"NUT game test armed ({(crd ? "with" : "without")} Company R&D{(defaults ? ", default settings" : "")})");
         }
 
         static int facts, fails;
@@ -96,8 +98,16 @@ namespace NoUnfairTrapsMod
                 Fact("traps", $"{turrets.Length} turrets, {mines.Length} landmines, {spikes.Length} spike traps");
                 Check("some_traps", turrets.Length + spikes.Length > 0, "the moon has turrets or spike traps to check");
                 int allowedOn = host ? 0 : 3;
-                Check("turrets_off", turrets.Count(t => t.turretActive) <= allowedOn && turrets.Length > 0, $"{turrets.Count(t => !t.turretActive)} of {turrets.Length} turrets off");
-                Check("mines_hidden", mines.Length == 0, $"{mines.Length} landmines (Hide)");
+                // Titan sometimes rolls no turrets (041 run 1): then there's nothing to check, and spike traps carry the test (some_traps)
+                if (turrets.Length == 0) Fact("turrets_off", "no turrets this landing: not checked");
+                else Check("turrets_off", turrets.Count(t => t.turretActive) <= allowedOn, $"{turrets.Count(t => !t.turretActive)} of {turrets.Length} turrets off");
+                if (defaults)
+                {
+                    Check("mines_as_in_game", mines.All(m => m.mineActivated), $"{mines.Count(m => m.mineActivated)} of {mines.Length} landmines on (CompanyRnD without Company R&D: as in the game)");
+                    Check("modes_default", Traps.Mode(Traps.Turrets) == TrapMode.CompanyRnD && Traps.Mode(Traps.Spikes) == TrapMode.CompanyRnD && Traps.Mode(Traps.Landmines) == TrapMode.CompanyRnD, "turrets, spike traps and landmines are on their default, CompanyRnD");
+                    Check("one_warning", Traps.WarnedNoCrd, "the log says once that Company R&D isn't installed");
+                }
+                else Check("mines_hidden", mines.Length == 0, $"{mines.Length} landmines (Hide)");
                 Check("spikes_off", host ? spikes.Length > 0 && spikes.All(x => !x.trapActive) : spikes.Count(x => x.trapActive) <= allowedOn, $"{spikes.Count(x => !x.trapActive)} of {spikes.Length} spike traps off");
                 yield return new WaitForSeconds(0.6f);
                 var all = turrets.Select(t => Root(t)).Concat(spikes.Select(x => Root(x))).ToList();

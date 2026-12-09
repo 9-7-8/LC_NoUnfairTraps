@@ -26,6 +26,7 @@ namespace NoUnfairTrapsMod
         static Func<string, bool> researched;
         static Delegate addUnlock;
         static bool crdChecked, warnedNoCrd;
+        internal static bool WarnedNoCrd => warnedNoCrd;
 
         /// <summary>The traps that have an off state of their own (a turret, mine or spike trap can stand there switched
         /// off). The others can't be "spawned off": for them SpawnOff, and Company R&amp;D once researched, hide them.</summary>
@@ -52,7 +53,7 @@ namespace NoUnfairTrapsMod
         };
 
         const string ModesText = " Hide = it never spawns (and copies other mods spawn are removed). SpawnOff = it spawns switched off; hold E at it, or type its code at the terminal, to switch it on. " +
-            "CompanyRnD = as in the game until Company R&D researches it, then like SpawnOff (as in the game, and one warning in the log, without Company R&D). Vanilla = as in the game. Only the host's setting counts.";
+            "CompanyRnD = as in the game until Company R&D researches it, then like SpawnOff. Without Company R&D, CompanyRnD turrets and spike roof traps work as SpawnOff and the rest as in the game (one warning in the log). Vanilla = as in the game. Only the host's setting counts.";
 
         internal static void BindVanilla()
         {
@@ -107,7 +108,7 @@ namespace NoUnfairTrapsMod
                         addUnlock = AccessTools.MethodDelegate<Func<string, string, string, string[], string[], bool>>(AccessTools.Method(api, "AddUnlock"));
                         researched = AccessTools.MethodDelegate<Func<string, bool>>(AccessTools.Method(api, "IsResearched"));
                     }
-                    catch (Exception e) { Plugin.Log.LogWarning("Couldn't add the traps to Company R&D's research (CompanyRnD mode works as Vanilla): " + e.Message); addUnlock = null; researched = null; }
+                    catch (Exception e) { Plugin.Log.LogWarning("Couldn't add the traps to Company R&D's research (CompanyRnD mode works as without it: turrets and spike roof traps off, the rest as in the game): " + e.Message); addUnlock = null; researched = null; }
                 }
             }
             if (!(addUnlock is Func<string, string, string, string[], string[], bool> add)) return;
@@ -124,7 +125,9 @@ namespace NoUnfairTrapsMod
 
         internal static TrapMode Mode(string kind) => kind != null && Plugin.On && modes.TryGetValue(kind, out var e) ? e.Value : TrapMode.Vanilla;
 
-        /// <summary>Is this trap switched off now: SpawnOff, or CompanyRnD and researched (without Company R&amp;D: never, one warning).</summary>
+        /// <summary>Is this trap switched off now: SpawnOff, or CompanyRnD and researched. Without Company R&amp;D, CompanyRnD works as
+        /// 0.3 did (her answer Q54, 2026-12-08: "Like 0.3"): turrets and spike roof traps spawn switched off, the rest as in the
+        /// game, with one warning in the log.</summary>
         static bool Shut(string kind)
         {
             var m = Mode(kind);
@@ -132,11 +135,14 @@ namespace NoUnfairTrapsMod
             if (m != TrapMode.CompanyRnD) return false;
             if (researched == null)
             {
-                if (!warnedNoCrd) { warnedNoCrd = true; Plugin.Log.LogWarning("Some traps are set to CompanyRnD, but Company R&D isn't installed: they work as in the game. Set them to Hide, SpawnOff or Vanilla if you don't plan to run Company R&D."); }
-                return false;
+                if (!warnedNoCrd) { warnedNoCrd = true; Plugin.Log.LogWarning("Some traps are set to CompanyRnD, but Company R&D isn't installed: turrets and spike roof traps spawn switched off (as SpawnOff), the rest work as in the game. Set each trap's Mode to choose yourself."); }
+                return NoCrdDefault(kind);
             }
             try { return researched(ResearchId(kind)); } catch { return false; }
         }
+
+        /// <summary>Without Company R&amp;D, a CompanyRnD trap is off only if it's a turret or a spike roof trap (0.3's defaults).</summary>
+        internal static bool NoCrdDefault(string kind) => kind == Turrets || kind == Spikes;
 
         /// <summary>Never spawns: Hide, or switched off but with no off state of its own.</summary>
         internal static bool IsOff(string kind) => kind != null && (Mode(kind) == TrapMode.Hide || (!CanSwitchOff(kind) && Shut(kind)));
@@ -146,7 +152,10 @@ namespace NoUnfairTrapsMod
 
         internal static string OffList()
         {
-            var list = modes.Where(kv => kv.Value.Value != TrapMode.Vanilla).Select(kv => $"{kv.Key} {kv.Value.Value}").ToList();
+            // without Company R&D, say what CompanyRnD means for each trap (5hp): turrets and spike roof traps off, the rest as in the game
+            bool noCrd = crdChecked && researched == null;
+            var list = modes.Where(kv => kv.Value.Value != TrapMode.Vanilla)
+                .Select(kv => $"{kv.Key} {kv.Value.Value}" + (noCrd && kv.Value.Value == TrapMode.CompanyRnD ? (NoCrdDefault(kv.Key) ? " (off: no Company R&D)" : " (as in the game: no Company R&D)") : "")).ToList();
             return list.Count > 0 ? string.Join(", ", list) : "nothing";
         }
 

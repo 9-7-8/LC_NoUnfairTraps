@@ -16,7 +16,7 @@ namespace NoUnfairTrapsMod
     [BepInDependency(Traps.CrdGuid, BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "nine78.nounfairtraps", Name = "No Unfair Traps", Version = "0.4.0";
+        public const string Guid = "nine78.nounfairtraps", Name = "No Unfair Traps", Version = "0.4.1";
         internal const string Description = "Hide any trap, spawn it switched off, or let Company R&D research switching it off. Switch one back on with E or its terminal code.";
         internal static ManualLogSource Log;
         internal static ConfigFile Cfg;

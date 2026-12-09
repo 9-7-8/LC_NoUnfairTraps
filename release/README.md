@@ -49,8 +49,8 @@ If you've searched for any of these, this mod is for you:
 | `ReplaceRemovedWith` | `None` | `None`, `Random`, or the name of a trap you kept: put in place of hidden traps. The log lists every trap's name when you land. |
 | `RemoveTrapEvents` | on | Other mods' events for hidden traps never come up. |
 
-Each Mode is `Hide`, `SpawnOff`, `CompanyRnD` or `Vanilla`. **Without Company R&D, `CompanyRnD` works as `Vanilla`**
-(the log says so once): set the traps you want gone to `Hide` or `SpawnOff`.
+Each Mode is `Hide`, `SpawnOff`, `CompanyRnD` or `Vanilla`. **Without Company R&D, `CompanyRnD` switches off turrets and
+spike roof traps and leaves the rest as in the game** (the log says so once): set each trap's Mode to choose yourself.
 
 Change them in `BepInEx/config/nine78.nounfairtraps.cfg` or in LethalConfig. Only the host's settings count.
 
@@ -97,6 +97,8 @@ Not yet played by two people; this is a pre-release until then.
 | 2026-12-04 | 0.3.0: hooks checked against the game, LethalLevelLoader, DawnLib, PSCP106 and the trap mods in a 222-mod pack | Builds, 0 warnings. No game run. |
 | 2026-12-05 | 0.3.1: solo, Experimentation, with DawnLib and Bozoros | 0 errors; DawnLib's traps follow the switches. |
 | 2026-12-08 | 0.4.0: four solo runs on Titan and Artifice | Spawned-off turrets and spike traps, hidden landmines, E and terminal codes switch them on: all checks pass. |
+| 2026-12-09 | 0.4.1: three solo runs on Titan without Company R&D, default modes | Turrets and spike traps off, landmines as in the game, one log warning, E and terminal codes work. The first run rolled no turrets (a test fault, fixed); the other two pass. |
+| 2026-12-09 | 0.4.1: two game copies over LAN, Titan | 0 differences. |
 | 2026-12-08 | 0.4.0: solo with Company R&D, Titan | Research projects added, traps as in the game until researched. All pass. |
 | 2026-12-08 | 0.4.0: two game copies over LAN, Titan | Every check passes on host and client; 0 differences. |
 
