@@ -5,7 +5,7 @@
     <RootNamespace>NoUnfairTrapsMod</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>0.3.1</Version>
+    <Version>0.4.0</Version>
     <!-- no debug file: it would put this PC's folder path inside the DLL -->
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
@@ -17,6 +17,10 @@
     <LethalConfigDll Condition="!Exists('$(LethalConfigDll)')">$(APPDATA)\Thunderstore Mod Manager\DataFolder\LethalCompany\profiles\2026.11.27.01\BepInEx\plugins\AinaVT-LethalConfig\LethalConfig\LethalConfig.dll</LethalConfigDll>
     <Profile>$(APPDATA)\Thunderstore Mod Manager\DataFolder\LethalCompany\profiles\HomeBase-dev</Profile>
   </PropertyGroup>
+  <!-- the game test (SelfTest/) is Debug only: a Release build never contains it -->
+  <ItemGroup Condition="'$(Configuration)' == 'Release'">
+    <Compile Remove="SelfTest/**" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.2" PrivateAssets="all" />
   </ItemGroup>

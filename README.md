@@ -1,24 +1,41 @@
 # No Unfair Traps
 
-A BepInEx plugin for Lethal Company v81 that gives **every trap its own on/off switch**: the game's turrets, landmines,
-spike roof traps and steam valves, and the traps other mods add. **Turrets and spike roof traps are off by default**;
-everything else stays on until you switch it off. Switched-off traps never spawn, copies other mods spawn later are
-removed a moment after they appear, and other mods' events for them (Brutal Company Minus, Emergency Dice) are kept
-from being picked. Optionally, switched-off traps are replaced with a kept one. This page is for developers and
-modders. Players want the store page.
+A BepInEx plugin for Lethal Company v81 that gives **every trap four choices**: the game's turrets, landmines, spike
+roof traps and steam valves, and the traps other mods add. Each trap can be **hidden** (never spawns), **spawned
+switched off** (hold E at it, or type its code at the terminal, to switch it back on), **switched off once Company R&D
+has researched it** (the default for every known trap), or left **as in the game**. Hidden traps' copies spawned later
+by other mods are removed, and other mods' events for them (Brutal Company Minus, Emergency Dice) are kept from being
+picked. Optionally, hidden traps are replaced with a kept one. This page is for developers and modders. Players want
+the store page.
 
 - **Store page (player-facing):** [release/README.md](release/README.md). Not on Thunderstore yet; the
   Thunderstore-format zip is on the [GitHub releases](https://github.com/9-7-8/LC_NoUnfairTraps/releases) page.
 - **Changelog:** [release/CHANGELOG.md](release/CHANGELOG.md). **Licence:** GPL-3.0, [LICENSE](LICENSE).
-- Plugin GUID `nine78.nounfairtraps`, version 0.3.0. Was **No Turrets** (`nine78.noturrets`, repo LC_NoTurrets,
+- Plugin GUID `nine78.nounfairtraps`, version 0.4.0. Was **No Turrets** (`nine78.noturrets`, repo LC_NoTurrets,
   0.1.0 and 0.2.0) until 0.3.0: new GUID, so settings start fresh.
 - Hard dependency: BepInEx 5. Soft dependencies (only so they load first when installed): LethalConfig, Brutal
-  Company Minus, Emergency Dice Updated. Other mods are found at run time by GUID and reached by reflection.
-- **Status: pre-release.** It builds and every patch target was checked in decompiled code, but **it has not been run
-  in the game yet, and has not been played in multiplayer.** See [Testing](#testing).
+  Company Minus, Emergency Dice Updated, Company R&D (0.4.0: its `Api.AddUnlock` / `Api.IsResearched`, in the Company R&D build after 2026-12-08). Other mods are found at run time by GUID and reached by reflection.
+- **Status: pre-release.** 0.4.0 ran in the game: solo on Titan and Artifice (with and without Company R&D) and with two
+  game copies over LAN; not played by two people yet. See [Testing](#testing).
 
 ## What it does
 
+- **Four modes per trap (0.4.0)**, each trap in its own settings section `[Trap: <name>]`, key `Mode`:
+  - `Hide`: never spawns (everything below about switched-off traps in 0.3.x now means `Hide`).
+  - `SpawnOff`: spawns, then the host switches it off through the game's own toggle (`Turret.ToggleTurretEnabled`,
+    `Landmine.ToggleMine`, `SpikeRoofTrap.ToggleSpikesEnabled`, synced to everyone), once the ship has landed (by then
+    every player has the trap) or 2 s after a later spawn. Once only, so a trap a player switched on stays on. Traps
+    with no off state of their own (steam valves, modded traps) are hidden instead.
+  - `CompanyRnD` (default for every known trap, her answer to queue question 38, 2026-12-08): as in the game until
+    Company R&D has researched that trap's project ("Turret Shut-Off", "Landmine Shut-Off", "Spike Trap Shut-Off", ...,
+    added through `CompanyRnD.Api.AddUnlock` by reflection while the Mode is CompanyRnD), then like `SpawnOff`. Without
+    Company R&D it works as `Vanilla`, with one warning in the log. A trap found only in a moon's trap list starts as
+    `Vanilla`, because those lists also hold things that aren't traps (a 2026-12-08 run found `MedKitMap` and `DataPC`).
+  - `Vanilla`: as in the game.
+- **Switching one back on** (both ways, her answer to Q38): hold E at it (`Switch on : [E]`, a trigger box at the
+  trap, shown only while it's off), or type its code at the terminal, which switches it on at once (the game would
+  switch it off again and back on after the cooldown). A player without the mod can still use the code: the game then
+  switches the trap on when the code's cooldown ends. A trap that's on still goes off for the cooldown, as in the game.
 - **The game's trap placement:** while the host places a moon's indoor traps, every entry for a switched-off trap rolls
   0, or (with `ReplaceRemovedWith` set) becomes the chosen kept trap with the removed trap's own spawn curve.
 - **Traps spawned any other way** (other mods' code, interior tiles, moon scenes): on the host, two frames after a
@@ -40,12 +57,15 @@ modders. Players want the store page.
 | `General/Enabled` | `true` | The whole mod. |
 | `General/ReplaceRemovedWith` | `None` | `None` = nothing in their place. `Random` = a random kept trap on this moon (any moon's if it has none; in the mineshaft only traps allowed there). Or a kept trap's name (hazard prefab name or `IndoorMapHazardType` name; case, spaces and punctuation ignored; a unique start is enough). Plain text, because modded trap names are only known once levels load. |
 | `General/RemoveTrapEvents` | `true` | Other mods' events for switched-off traps aren't picked (see below). |
-| `Traps/Turrets` | **`false`** | The game's turrets (any prefab with a `Turret` component). |
-| `Traps/Landmines` | `true` | The game's landmines (`Landmine` component). |
-| `Traps/SpikeRoofTraps` | **`false`** | The game's spike roof traps, the ceiling-to-floor crushers (`SpikeRoofTrap` component, prefab `SpikeRoofTrapHazard`). |
-| `Traps/SteamValves` | `true` | The game's steam valves (`SteamValveHazard`). |
-| `Traps/BigBertha`, `Traps/OldSeamine`, `Traps/BananaPeels`, `Traps/GullibleWriting`, `Traps/SCP106CorrosionTraps`, `Traps/RatNests` | `true` | Known traps from other mods (table below), bound at start-up so they show in LethalConfig before the first landing. |
-| `Traps/<PrefabName>` | `true` | Any other trap found in a moon's trap list (named after its prefab), or any spawned object with a component implementing the game's `IIndoorMapHazard` (named after that class). Bound the first time it's seen. |
+| `Trap: Turrets/Mode` | `CompanyRnD` | The game's turrets (any prefab with a `Turret` component). |
+| `Trap: Landmines/Mode` | `CompanyRnD` | The game's landmines (`Landmine` component). |
+| `Trap: SpikeRoofTraps/Mode` | `CompanyRnD` | The game's spike roof traps, the ceiling-to-floor crushers (`SpikeRoofTrap` component, prefab `SpikeRoofTrapHazard`). |
+| `Trap: SteamValves/Mode` | `CompanyRnD` | The game's steam valves (`SteamValveHazard`; no off state, so switched off = hidden). |
+| `Trap: BigBertha/Mode`, `OldSeamine`, `BananaPeels`, `GullibleWriting`, `SCP106CorrosionTraps`, `RatNests` | `CompanyRnD` | Known traps from other mods (table below), bound at start-up so they show in LethalConfig before the first landing. No off state known, so switched off = hidden. |
+| `Trap: <PrefabName>/Mode` | `Vanilla` | Anything else found in a moon's trap list (named after its prefab), or any spawned object with a component implementing the game's `IIndoorMapHazard` (named after that class). Bound the first time it's seen. |
+
+0.3.x's `[Traps]` on/off keys are dropped from the file at start-up (BepInEx's orphaned entries), so 0.4.0 starts from
+the new defaults.
 
 A trap is recognised by component first (`Turret`, `Landmine`, `SpikeRoofTrap`, `SteamValveHazard`, the known modded
 classes, then `IIndoorMapHazard`), then by known prefab name, then named after its prefab. So interiors and moons that
@@ -121,6 +141,8 @@ logs one warning and is still tried; anything not found is skipped.
 | `NetworkObject.SpawnInternal(bool, ulong, bool)` | Postfix: on the server, a spawned object that is a switched-off trap (by prefab hash, then components) is removed two frames later. |
 | `Turret.Start()`, `Landmine.Start()`, `SpikeRoofTrap.Start()` | Postfix: the same check, for in-scene traps that don't go through `SpawnInternal` on the host. |
 | `RoundManager.DespawnPropsAtEndOfRound(bool)` | Prefix: the round's log line. |
+| `Turret.Start()`, `Landmine.Start()`, `SpikeRoofTrap.Start()` (0.4.0, every player) | Postfix: a `Switch on : [E]` trigger (`InteractTrigger`, layer InteractableObject, tag InteractTrigger) next to the trap, not a child of it (a landmine reacts to colliders on it), enabled only while the trap is off. |
+| `TerminalAccessibleObject.CallFunctionFromTerminal()` (0.4.0, every player) | Prefix: a trap that's off while its code isn't cooling down is switched on at once, and the original is skipped; otherwise the original runs. |
 
 **Other mods (only when installed):**
 
@@ -146,6 +168,8 @@ Notes:
 
 - `src/NoUnfairTraps/Plugin.cs`: settings, start-up.
 - `src/NoUnfairTraps/Traps.cs`: recognising traps, their switches, picking replacements.
+- `src/NoUnfairTraps/SwitchOn.cs`: switching a trap back on (E and the terminal code).
+- `src/NoUnfairTraps/SelfTest/SelfTest.cs`: the game test, Debug builds only (the Release build leaves the folder out).
 - `src/NoUnfairTraps/TrapBlocker.cs`: the game patches; `Runner` (hidden `DontDestroyOnLoad` object for the waits).
 - `src/NoUnfairTraps/TrapEvents.cs`: Brutal Company Minus and Emergency Dice.
 - `src/NoUnfairTraps/ModHooks.cs`: DawnLib, PSCP106, Emergency Dice custom trap effects.
@@ -166,6 +190,22 @@ build anywhere. The release zip holds only `manifest.json`, `icon.png`, `README.
 `CHANGELOG.md`, `LICENSE` and `BepInEx/plugins/NoUnfairTraps/NoUnfairTraps.dll`.
 
 ## Testing
+
+**0.4.0 (2026-12-08), game test** (Debug build, `--nut-test`, Modpack Builder's smoke test with the Core essentials set,
+Modpack Harmonizer 0.1.24 and Blame Finder; Turrets and SpikeRoofTraps on SpawnOff, Landmines on Hide):
+
+| Run | Moon | Result |
+|---|---|---|
+| solo 1 | Titan | 26 turrets and 1 landmine (SpawnOff then) all off, 27 of 27 with the prompt, E and the terminal code each switch one on, a trap that's on still goes off with its code. The E box was 6 m long (it took in the turret's laser): now sized at the trap. |
+| solo 2 | Titan | 4 turrets off, no landmines (Hide), prompt box 1.3 x 1.6 x 1.3 m at the turret. No spike trap rolled. |
+| solo 3 | Artifice | 5 turrets off, all checks pass. No spike trap rolled. |
+| solo 4 | Titan | The test spawns a spike trap mid-round: switched off 2 s later, prompt box 0.9 x 2.5 x 2.5 m around plate and spikes, its terminal code switches it on. All pass. |
+| solo 5, with Company R&D | Titan | Default modes: 10 research projects added (4 game traps, 6 known modded), traps as in the game while not researched. All pass. |
+| LAN, two game copies | Titan | Host and client each pass every check (the client sees the host's switched-off traps, its own E and terminal code switch traps on for everyone); 0 host/client differences. |
+
+0 "Only the server can reparent" errors and no errors from No Unfair Traps in Blame Finder's reports. Not tested in
+the game: a trap switched off by a finished Company R&D research (the API is covered by Company R&D's own test), and
+a real player's hold-E reach (the test calls the trigger's action).
 
 **0.3.1 (2026-12-05), one automated solo run** (a profile with only Bozoros 3.0.4, DawnLib 0.9.27, LethalLevelLoader and their
 libraries, Banana peels and Gullible writing switched off; Modpack Builder smoke test with Blame Finder): main menu, new save,

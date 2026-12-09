@@ -5,15 +5,17 @@
 ![status: pre-release](https://img.shields.io/badge/status-pre--release-3f9b57?style=flat-square&labelColor=1d1f24)
 [![licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-3f9b57?style=flat-square&labelColor=1d1f24)](https://github.com/9-7-8/LC_NoUnfairTraps/blob/HEAD/LICENSE)
 
-**Shredded by a turret you never saw? Flattened by a ceiling that dropped out of nowhere?** No Unfair Traps lets
-you switch off the traps you think are cheap. Out of the box it removes the two worst offenders, **turrets** and
-**spike roof traps** (the ceiling-to-floor crushers), and gives every other trap its own switch: landmines, steam
-valves, and the traps your other mods add.
+**Shredded by a turret you never saw? Flattened by a ceiling that dropped out of nowhere?** No Unfair Traps gives
+every trap four choices: **hide it**, **spawn it switched off** (hold E at it, or type its code at the terminal, to
+switch it back on when you want the danger), **let your crew earn the off switch** by researching it with Company R&D,
+or leave it **as in the game**. Turrets, landmines, spike roof traps, steam valves, and the traps your other mods add.
 
 ## Why install it
 
-- **Pick your own danger.** One on/off switch per trap. Turrets and spike roof traps start off; everything else stays
-  until you say so.
+- **Pick your own danger.** Four choices per trap. With Company R&D installed, every trap starts as a research project:
+  research "Turret Shut-Off" and turrets spawn switched off from then on.
+- **Switched off, not gone.** A switched-off turret or mine is still there: walk up and hold E, or punch in its code
+  at the terminal, to switch it back on (for the brave, or for the monsters).
 - **Works with modded traps.** Traps from other mods get their own switch automatically, by name: Big Bertha and the
   Old Seamine (Surfaced), banana peels and gullible writing (Bozoros), SCP-106's corrosion traps, and anything new a
   moon or interior brings.
@@ -22,7 +24,7 @@ valves, and the traps your other mods add.
   instead, so the chaos stays.
 - **Or swap them.** Set `ReplaceRemovedWith` to `Landmine`, `Random` or any trap you kept, and the facility stays just
   as dangerous, only fairer.
-- **Only the host needs it.** Friends don't have to install anything.
+- **Only the host needs it.** Friends without it see the same switched-off traps and can use the terminal codes; holding E needs the mod.
 
 ## Problems this fixes
 
@@ -39,17 +41,20 @@ If you've searched for any of these, this mod is for you:
 
 | Setting | Default | What it does |
 |---|---|---|
-| `Traps/Turrets` | **off** | The game's turrets. |
-| `Traps/SpikeRoofTraps` | **off** | The ceiling-to-floor spike crushers. |
-| `Traps/Landmines` | on | Landmines. |
-| `Traps/SteamValves` | on | Steam valves. |
-| `Traps/<modded trap>` | on | One switch per trap from other mods. The log says "New trap found" when one gets a switch. |
-| `ReplaceRemovedWith` | `None` | `None`, `Random`, or the name of a trap you kept. The log lists every trap's name when you land. |
-| `RemoveTrapEvents` | on | Other mods' events for switched-off traps never come up. |
+| `[Trap: Turrets] Mode` | `CompanyRnD` | The game's turrets. |
+| `[Trap: SpikeRoofTraps] Mode` | `CompanyRnD` | The ceiling-to-floor spike crushers. |
+| `[Trap: Landmines] Mode` | `CompanyRnD` | Landmines. |
+| `[Trap: SteamValves] Mode` | `CompanyRnD` | Steam valves (switched off = hidden: they have no off state). |
+| `[Trap: <modded trap>] Mode` | `CompanyRnD` for known ones, `Vanilla` for new finds | One section per trap from other mods. The log says "New trap found" when one gets its section. |
+| `ReplaceRemovedWith` | `None` | `None`, `Random`, or the name of a trap you kept: put in place of hidden traps. The log lists every trap's name when you land. |
+| `RemoveTrapEvents` | on | Other mods' events for hidden traps never come up. |
+
+Each Mode is `Hide`, `SpawnOff`, `CompanyRnD` or `Vanilla`. **Without Company R&D, `CompanyRnD` works as `Vanilla`**
+(the log says so once): set the traps you want gone to `Hide` or `SpawnOff`.
 
 Change them in `BepInEx/config/nine78.nounfairtraps.cfg` or in LethalConfig. Only the host's settings count.
 
-**Coming from No Turrets?** This is the same mod, renamed. Its settings start fresh: turrets are still off by default.
+**Coming from 0.3 or No Turrets?** Settings start fresh with the new modes.
 
 ## What it leaves alone
 
@@ -59,7 +64,7 @@ them keep working. The log says each time it leaves one.
 ## Multiplayer and compatibility
 
 - **Host only:** clients don't need it.
-- **Not played in multiplayer yet, and not run in the game yet.** This is a pre-release. If something breaks,
+- **Not played by two people yet** (tested solo and with two game copies over LAN). This is a pre-release. If something breaks,
   please [report it on GitHub](https://github.com/9-7-8/LC_NoUnfairTraps/issues) with your `LogOutput.log` (check it
   for anything private first).
 
@@ -78,8 +83,9 @@ GPL-3.0. It contains nothing from the game or other mods. This is an unofficial 
 
 ## Testing
 
-**Not tested in the game yet, and not tested in multiplayer.** 0.3.0 was built and checked against the code of the
-game and of every mod it hooks; no game run has been made with it so far.
+Tested in game on v81 with the Core essentials of the Modpack Builder list and Blame Finder: solo on Titan and
+Artifice (with and without Company R&D, including a spike trap spawned mid-round) and with two game copies over LAN.
+Not yet played by two people; this is a pre-release until then.
 
 <details>
 <summary>Every test run</summary>
@@ -89,5 +95,9 @@ game and of every mod it hooks; no game run has been made with it so far.
 | 2026-12-04 | No Turrets 0.1.0: Release build, patch targets checked in the decompiled v81 code | Builds, 0 warnings. No game run. |
 | 2026-12-04 | No Turrets 0.2.0: hooks checked against Brutal Company Minus 0.13.22 and Emergency Dice Updated 1.14.2 | Builds, 0 warnings. No game run. |
 | 2026-12-04 | 0.3.0: hooks checked against the game, LethalLevelLoader, DawnLib, PSCP106 and the trap mods in a 222-mod pack | Builds, 0 warnings. No game run. |
+| 2026-12-05 | 0.3.1: solo, Experimentation, with DawnLib and Bozoros | 0 errors; DawnLib's traps follow the switches. |
+| 2026-12-08 | 0.4.0: four solo runs on Titan and Artifice | Spawned-off turrets and spike traps, hidden landmines, E and terminal codes switch them on: all checks pass. |
+| 2026-12-08 | 0.4.0: solo with Company R&D, Titan | Research projects added, traps as in the game until researched. All pass. |
+| 2026-12-08 | 0.4.0: two game copies over LAN, Titan | Every check passes on host and client; 0 differences. |
 
 </details>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- New: four choices per trap instead of on/off, each trap in its own settings section: `Hide` (never spawns, the old "off"), `SpawnOff` (spawns switched off), `CompanyRnD` (switched off once Company R&D has researched it; as in the game until then, and without Company R&D) or `Vanilla`.
+- New: a switched-off turret, landmine or spike trap can be switched back on: hold E at it, or type its code at the terminal.
+- New: with Company R&D, every trap is a research project ("Turret Shut-Off" and so on).
+- Changed: the default for every known trap is now `CompanyRnD`; traps found only in a moon's trap list start as `Vanilla`. Settings start fresh (the old `[Traps]` switches are dropped).
+
 ## 0.3.1
 
 - Fixed: with DawnLib installed, the log said "Couldn't hook DawnLib's trap events, so they can still happen: IL Compile Error", and DawnLib's traps were only removed after they had spawned. No Unfair Traps now hooks DawnLib's own spawn hooks instead of the methods they call (those can't be patched on the game's Mono), so switched-off DawnLib traps aren't placed at all again. Inside and outside are hooked separately, and the log says which one, if either, couldn't be.

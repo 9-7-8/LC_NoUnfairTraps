@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Configuration;
+using HarmonyLib;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -11,12 +12,26 @@ namespace NoUnfairTrapsMod
     /// recognised by their component (Turret, Landmine, SpikeRoofTrap). Other mods' traps are recognised by a known
     /// component (KnownModded, from a survey of the pack) or by being in some level's indoorMapHazards (then named
     /// after the prefab). A switch is bound the first time a trap is seen; modded ones default to on (kept).</summary>
+    /// <summary>What happens to one kind of trap (her answer, 2026-12-08, Q38): hidden completely, spawned switched off,
+    /// switched off once Company R&amp;D has researched it, or as in the game.</summary>
+    internal enum TrapMode { Hide, SpawnOff, CompanyRnD, Vanilla }
+
     internal static class Traps
     {
-        internal const string Section = "Traps";
         internal const string Turrets = "Turrets", Landmines = "Landmines", Spikes = "SpikeRoofTraps", Valves = "SteamValves";
-        static readonly Dictionary<string, ConfigEntry<bool>> switches = new Dictionary<string, ConfigEntry<bool>>(StringComparer.OrdinalIgnoreCase);
+        internal const string CrdGuid = "nine78.companyrnd";
+        static readonly Dictionary<string, ConfigEntry<TrapMode>> modes = new Dictionary<string, ConfigEntry<TrapMode>>(StringComparer.OrdinalIgnoreCase);
+        static readonly Dictionary<string, string> names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         static readonly Dictionary<uint, string> byPrefab = new Dictionary<uint, string>();   // NetworkObject.PrefabIdHash -> kind (null = not a trap)
+        static Func<string, bool> researched;
+        static Delegate addUnlock;
+        static bool crdChecked, warnedNoCrd;
+
+        /// <summary>The traps that have an off state of their own (a turret, mine or spike trap can stand there switched
+        /// off). The others can't be "spawned off": for them SpawnOff, and Company R&amp;D once researched, hide them.</summary>
+        internal static bool CanSwitchOff(string kind) => kind == Turrets || kind == Landmines || kind == Spikes;
+
+        static string Section(string key) => "Trap: " + key;
 
         /// <summary>Other mods' trap components: full type name -> (switch name, mod, what it is). Pre-bound at start-up
         /// so they show in LethalConfig before the first landing.</summary>
@@ -36,35 +51,103 @@ namespace NoUnfairTrapsMod
             ["GullibleWriting"] = ("GullibleWriting", "Bozoros 3.0.4", "Gullible writing on the wall (looking at it launches you)"),
         };
 
+        const string ModesText = " Hide = it never spawns (and copies other mods spawn are removed). SpawnOff = it spawns switched off; hold E at it, or type its code at the terminal, to switch it on. " +
+            "CompanyRnD = as in the game until Company R&D researches it, then like SpawnOff (as in the game, and one warning in the log, without Company R&D). Vanilla = as in the game. Only the host's setting counts.";
+
         internal static void BindVanilla()
         {
-            Bind(Turrets, false, "Turrets (the game's machine-gun turrets, prefab TurretContainer). Off = they never spawn, and copies other mods spawn are removed. " +
-                "Turret events from Brutal Company Minus and Emergency Dice follow this switch (see RemoveTrapEvents).");
-            Bind(Landmines, true, "Landmines (the game's, prefab Landmine). Off = they never spawn, and copies other mods spawn are removed. " +
-                "Landmine events from Brutal Company Minus and Emergency Dice follow this switch.");
-            Bind(Valves, true, "Steam valves (the game's SteamValveHazard; in v81 they fog the room, some interiors have many). Off = they never spawn.");
-            Bind(Spikes, false, "Spike roof traps (the game's ceiling-to-floor crushers, prefab SpikeRoofTrapHazard). Off = they never spawn, and copies other mods spawn " +
-                "are removed. Spike trap events from Brutal Company Minus and Emergency Dice follow this switch.");
+            ForgetOldSwitches();
+            Bind(Turrets, "Turret", "Turrets (the game's machine-gun turrets, prefab TurretContainer)." + ModesText);
+            Bind(Landmines, "Landmine", "Landmines (the game's, prefab Landmine)." + ModesText);
+            Bind(Spikes, "Spike Trap", "Spike roof traps (the game's ceiling-to-floor crushers, prefab SpikeRoofTrapHazard)." + ModesText);
+            Bind(Valves, "Steam Valve", "Steam valves (the game's SteamValveHazard; in v81 they fog the room). They have no off state, so SpawnOff (and CompanyRnD once researched) hides them." + ModesText);
             foreach (var k in KnownModded.Values.Concat(KnownPrefabs.Values).GroupBy(v => v.key).Select(g => g.First()))
-                Bind(k.key, true, $"{k.what}, from {k.mod}. Off = it never spawns, and copies spawned later are removed.");
+                Bind(k.key, k.what.Split('(')[0].Trim(), $"{k.what}, from {k.mod}. It has no off state this mod knows, so SpawnOff (and CompanyRnD once researched) hides it." + ModesText);
         }
 
-        static ConfigEntry<bool> Bind(string key, bool on, string description)
+        /// <summary>0.3.x had one on/off switch per trap in [Traps]; those keys are dropped so the file only shows the modes.</summary>
+        static void ForgetOldSwitches()
         {
-            if (switches.TryGetValue(key, out var e)) return e;
-            e = Plugin.Cfg.Bind(Section, key, on, description);
-            switches[key] = e;
+            try
+            {
+                var orphans = Traverse.Create(Plugin.Cfg).Property("OrphanedEntries").GetValue<Dictionary<ConfigDefinition, string>>();
+                if (orphans == null) return;
+                int n = 0;
+                foreach (var d in orphans.Keys.Where(d => d.Section == "Traps").ToList()) { orphans.Remove(d); n++; }
+                if (n > 0) { Plugin.Cfg.Save(); Plugin.Log.LogInfo($"Dropped {n} old [Traps] on/off switches: each trap now has its own section with a Mode."); }
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("Couldn't drop the old [Traps] switches from the settings file: " + e.Message); }
+        }
+
+        /// <summary>Known traps default to CompanyRnD (her answer, Q38). Things found only in a moon's trap list default to
+        /// Vanilla: those lists also hold things that aren't traps (a 2026-12-08 run found MedKitMap and DataPC there).
+        /// A trap is a Company R&amp;D project only while its Mode is CompanyRnD.</summary>
+        static ConfigEntry<TrapMode> Bind(string key, string name, string description, TrapMode def = TrapMode.CompanyRnD)
+        {
+            if (modes.TryGetValue(key, out var e)) return e;
+            e = Plugin.Cfg.Bind(Section(key), "Mode", def, description);
+            modes[key] = e;
+            names[key] = name;
+            if (e.Value == TrapMode.CompanyRnD) AddResearch(key);
+            e.SettingChanged += (_, __) => { if (e.Value == TrapMode.CompanyRnD) AddResearch(key); };
             return e;
         }
 
-        internal static string[] LiveKeys() => switches.Keys.Select(k => Section + "/" + k).ToArray();
+        /// <summary>Each trap is its own Company R&amp;D project ("Turret Shut-Off"), when Company R&amp;D is installed.</summary>
+        static void AddResearch(string key)
+        {
+            if (!crdChecked)
+            {
+                crdChecked = true;
+                if (BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(CrdGuid))
+                {
+                    try
+                    {
+                        var api = AccessTools.TypeByName("CompanyRnD.Api");
+                        addUnlock = AccessTools.MethodDelegate<Func<string, string, string, string[], string[], bool>>(AccessTools.Method(api, "AddUnlock"));
+                        researched = AccessTools.MethodDelegate<Func<string, bool>>(AccessTools.Method(api, "IsResearched"));
+                    }
+                    catch (Exception e) { Plugin.Log.LogWarning("Couldn't add the traps to Company R&D's research (CompanyRnD mode works as Vanilla): " + e.Message); addUnlock = null; researched = null; }
+                }
+            }
+            if (!(addUnlock is Func<string, string, string, string[], string[], bool> add)) return;
+            string what = CanSwitchOff(key) ? $"{names[key]}s spawn switched off. Hold E at one, or type its code at the terminal, to switch it on." : $"{names[key]}s stop spawning.";
+            string[] tags = key == Turrets ? new[] { "electronic" } : key == Landmines ? new[] { "explosive" } : key == Spikes ? new[] { "metal" } : new[] { "electronic" };
+            string[] items = key == Turrets ? new[] { "Remote", "Disarmed turret" } : key == Landmines ? new[] { "Disarmed landmine" } : null;
+            try { add(ResearchId(key), names[key] + " Shut-Off", what, tags, items); }
+            catch (Exception e) { Plugin.Log.LogWarning($"Couldn't add {key} to Company R&D's research: {e.Message}"); }
+        }
 
-        internal static bool IsOff(string kind) => kind != null && Plugin.On && switches.TryGetValue(kind, out var e) && !e.Value;
+        internal static string ResearchId(string key) => "nounfairtraps." + key.ToLowerInvariant();
+
+        internal static string[] LiveKeys() => modes.Keys.Select(k => Section(k) + "/Mode").ToArray();
+
+        internal static TrapMode Mode(string kind) => kind != null && Plugin.On && modes.TryGetValue(kind, out var e) ? e.Value : TrapMode.Vanilla;
+
+        /// <summary>Is this trap switched off now: SpawnOff, or CompanyRnD and researched (without Company R&amp;D: never, one warning).</summary>
+        static bool Shut(string kind)
+        {
+            var m = Mode(kind);
+            if (m == TrapMode.SpawnOff) return true;
+            if (m != TrapMode.CompanyRnD) return false;
+            if (researched == null)
+            {
+                if (!warnedNoCrd) { warnedNoCrd = true; Plugin.Log.LogWarning("Some traps are set to CompanyRnD, but Company R&D isn't installed: they work as in the game. Set them to Hide, SpawnOff or Vanilla if you don't plan to run Company R&D."); }
+                return false;
+            }
+            try { return researched(ResearchId(kind)); } catch { return false; }
+        }
+
+        /// <summary>Never spawns: Hide, or switched off but with no off state of its own.</summary>
+        internal static bool IsOff(string kind) => kind != null && (Mode(kind) == TrapMode.Hide || (!CanSwitchOff(kind) && Shut(kind)));
+
+        /// <summary>Spawns, then is switched off.</summary>
+        internal static bool SpawnsOff(string kind) => kind != null && CanSwitchOff(kind) && Shut(kind);
 
         internal static string OffList()
         {
-            var off = switches.Where(kv => !kv.Value.Value).Select(kv => kv.Key).ToList();
-            return off.Count > 0 ? string.Join(", ", off) : "nothing";
+            var list = modes.Where(kv => kv.Value.Value != TrapMode.Vanilla).Select(kv => $"{kv.Key} {kv.Value.Value}").ToList();
+            return list.Count > 0 ? string.Join(", ", list) : "nothing";
         }
 
         static string Clean(string s) => new string((s ?? "").Where(char.IsLetterOrDigit).ToArray());
@@ -106,11 +189,11 @@ namespace NoUnfairTrapsMod
         static string Discover(string key, string what)
         {
             if (string.IsNullOrEmpty(key)) return null;
-            if (!switches.ContainsKey(key))
+            if (!modes.ContainsKey(key))
             {
-                Bind(key, true, what + ". Off = it never spawns, and copies spawned later are removed.");
-                Plugin.Log.LogInfo($"New trap found: {key} ({what}). Its switch is [Traps] {key}, on by default.");
-                LethalConfigSupport.TryRegister(Plugin.Cfg, Plugin.Description, Plugin.Log, Section + "/" + key);
+                Bind(key, key, what + ". Found in a moon's trap list, which can also hold things that aren't traps, so it starts as Vanilla. It has no off state this mod knows, so SpawnOff (and CompanyRnD once researched) hides it." + ModesText, TrapMode.Vanilla);
+                Plugin.Log.LogInfo($"New trap found: {key} ({what}). Its setting is [{Section(key)}] Mode, {modes[key].Value}.");
+                LethalConfigSupport.TryRegister(Plugin.Cfg, Plugin.Description, Plugin.Log, Section(key) + "/Mode");
             }
             return key;
         }

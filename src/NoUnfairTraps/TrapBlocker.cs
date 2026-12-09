@@ -33,7 +33,8 @@ namespace NoUnfairTrapsMod
         static readonly Dictionary<string, int> blocked = new Dictionary<string, int>(), removed = new Dictionary<string, int>();
         static readonly List<string> replacedWith = new List<string>();
         static int leftAlone;
-        static readonly HashSet<int> queued = new HashSet<int>();
+        static readonly HashSet<int> queued = new HashSet<int>(), shut = new HashSet<int>();
+        static readonly Dictionary<string, int> switchedOff = new Dictionary<string, int>();
 
         static void Count(Dictionary<string, int> d, string k) => d[k] = d.TryGetValue(k, out var n) ? n + 1 : 1;
 
@@ -142,6 +143,7 @@ namespace NoUnfairTrapsMod
                 var nm = NetworkManager.Singleton;
                 if (nm == null || !nm.IsServer) return;
                 string kind = Traps.KindOfSpawned(no);
+                if (Traps.SpawnsOff(kind)) { if (shut.Add(no.GetInstanceID())) Runner.Get().StartCoroutine(ShutLater(no, kind)); return; }
                 if (!Traps.IsOff(kind) || !queued.Add(no.GetInstanceID())) return;
                 Runner.Get().StartCoroutine(RemoveLater(no, kind));
             }
@@ -177,6 +179,27 @@ namespace NoUnfairTrapsMod
                 if (swapped) replacedWith.Add(Traps.NameOf(trap));
             }
             catch (Exception e) { Plugin.Log.LogWarning($"Couldn't remove a {kind} trap ({net.name}): {e.Message}"); }
+        }
+
+        /// <summary>SpawnOff (or CompanyRnD once researched): the trap is switched off once, through the game's own toggle
+        /// (synced to everyone), after the ship has landed (by then every player has the trap) or 2 s after a later spawn.
+        /// Only once, so a trap a player switched back on stays on.</summary>
+        static IEnumerator ShutLater(NetworkObject net, string kind)
+        {
+            yield return null;
+            yield return null;
+            for (int i = 0; i < 120 && net != null && !net.IsSpawned; i++) yield return null;
+            var sor = StartOfRound.Instance;
+            for (float t = 0f; t < 90f && sor != null && !sor.shipHasLanded && !sor.inShipPhase; t += 0.25f) yield return new WaitForSeconds(0.25f);
+            yield return new WaitForSeconds(2f);
+            if (net == null || !net.IsSpawned || !Traps.SpawnsOff(kind)) yield break;
+            string why = PartOfSomethingElse(net);
+            if (why != null) { Plugin.Log.LogInfo($"Left a {kind} trap on ({net.name}): {why}."); leftAlone++; yield break; }
+            try
+            {
+                if (SwitchOn.SetOn(net.gameObject, false)) { round = true; Count(switchedOff, kind); }
+            }
+            catch (Exception e) { Plugin.Log.LogWarning($"Couldn't switch off a {kind} trap ({net.name}): {e.Message}"); }
         }
 
         /// <summary>Why this trap belongs to something we shouldn't break, or null if it's a plain trap.</summary>
@@ -228,9 +251,9 @@ namespace NoUnfairTrapsMod
             if (!__instance.IsServer || !round) return;
             string Fmt(Dictionary<string, int> d) => d.Count == 0 ? "none" : string.Join(", ", d.Select(kv => $"{kv.Key} x{kv.Value}"));
             string swaps = replacedWith.Count > 0 ? "; put in their place: " + string.Join(", ", replacedWith.GroupBy(n => n).Select(g => $"{g.Key} x{g.Count()}")) : "";
-            Plugin.Log.LogInfo($"This round: the game's trap entries switched off: {Fmt(blocked)}; traps spawned another way and removed: {Fmt(removed)}; left alone: {leftAlone}{swaps}.");
+            Plugin.Log.LogInfo($"This round: the game's trap entries switched off: {Fmt(blocked)}; traps spawned another way and removed: {Fmt(removed)}; switched off: {Fmt(switchedOff)}; left alone: {leftAlone}{swaps}.");
             round = false; leftAlone = 0;
-            blocked.Clear(); removed.Clear(); replacedWith.Clear(); queued.Clear();
+            blocked.Clear(); removed.Clear(); replacedWith.Clear(); queued.Clear(); switchedOff.Clear(); shut.Clear();
         }
     }
 
