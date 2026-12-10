@@ -11,7 +11,8 @@ namespace NoUnfairTrapsMod
     /// <summary>A switched-off turret, landmine or spike trap can be switched back on two ways (her answer, Q38: "Both"):
     /// hold E at it, or type its code at the terminal. Both go through the game's own toggle, which every player
     /// hears and sees. Runs on every player who has the mod; a player without it can still use the terminal code
-    /// (the game then switches the trap on when the code's cooldown ends, a few seconds later).</summary>
+    /// (the game then switches the trap on when the code's cooldown ends, a few seconds later).
+    /// The hold-E switch is added from TrapBlocker's Turret/Landmine/SpikeRoofTrap.Start postfixes (one patch each).</summary>
     [HarmonyPatch]
     internal static class SwitchOn
     {
@@ -42,16 +43,7 @@ namespace NoUnfairTrapsMod
 
         // ---- hold E ----
 
-        [HarmonyPatch(typeof(Turret), "Start"), HarmonyPostfix]
-        static void TurretStart(Turret __instance) => Add(Root(__instance));
-
-        [HarmonyPatch(typeof(Landmine), "Start"), HarmonyPostfix]
-        static void LandmineStart(Landmine __instance) => Add(Root(__instance));
-
-        [HarmonyPatch(typeof(SpikeRoofTrap), "Start"), HarmonyPostfix]
-        static void SpikeStart(SpikeRoofTrap __instance) => Add(Root(__instance));
-
-        static void Add(GameObject trap)
+        internal static void Add(GameObject trap)
         {
             try
             {

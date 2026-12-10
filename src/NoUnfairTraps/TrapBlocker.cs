@@ -20,6 +20,7 @@ namespace NoUnfairTrapsMod
     ///    traps that other mods spawn, or that are part of an interior tile or moon scene. Two frames later (never inside
     ///    the other mod's own spawn loop) the trap's NetworkObject is despawned, after the chosen trap is spawned in its
     ///    place. Traps that are part of something else (a monster, a player, an item, a vehicle) are left alone.
+    ///    The same Start postfixes also give each trap its hold-E switch (<see cref="SwitchOn"/>, on every player).
     /// 3. StartOfRound.Start (postfix): gives every trap in the moons' lists its switch, before the first landing.
     /// 4. RoundManager.DespawnPropsAtEndOfRound (prefix): one log line per round with what was stopped.</summary>
     [HarmonyPatch]
@@ -127,13 +128,22 @@ namespace NoUnfairTrapsMod
         static void AfterNetworkSpawn(NetworkObject __instance) => Check(__instance);
 
         [HarmonyPatch(typeof(Turret), "Start"), HarmonyPostfix]
-        static void TurretStart(Turret __instance) => Check(__instance.GetComponentInParent<NetworkObject>());
+        static void TurretStart(Turret __instance) => Started(__instance);
 
         [HarmonyPatch(typeof(Landmine), "Start"), HarmonyPostfix]
-        static void LandmineStart(Landmine __instance) => Check(__instance.GetComponentInParent<NetworkObject>());
+        static void LandmineStart(Landmine __instance) => Started(__instance);
 
         [HarmonyPatch(typeof(SpikeRoofTrap), "Start"), HarmonyPostfix]
-        static void SpikeStart(SpikeRoofTrap __instance) => Check(__instance.GetComponentInParent<NetworkObject>());
+        static void SpikeStart(SpikeRoofTrap __instance) => Started(__instance);
+
+        /// <summary>A trap object started: on the host, check whether it must go (as above); on everyone, give it its
+        /// hold-E switch.</summary>
+        static void Started(Component trap)
+        {
+            var no = trap.GetComponentInParent<NetworkObject>();
+            Check(no);
+            SwitchOn.Add(no != null ? no.gameObject : trap.gameObject);
+        }
 
         static void Check(NetworkObject no)
         {

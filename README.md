@@ -142,7 +142,7 @@ logs one warning and is still tried; anything not found is skipped.
 | `NetworkObject.SpawnInternal(bool, ulong, bool)` | Postfix: on the server, a spawned object that is a switched-off trap (by prefab hash, then components) is removed two frames later. |
 | `Turret.Start()`, `Landmine.Start()`, `SpikeRoofTrap.Start()` | Postfix: the same check, for in-scene traps that don't go through `SpawnInternal` on the host. |
 | `RoundManager.DespawnPropsAtEndOfRound(bool)` | Prefix: the round's log line. |
-| `Turret.Start()`, `Landmine.Start()`, `SpikeRoofTrap.Start()` (0.4.0, every player) | Postfix: a `Switch on : [E]` trigger (`InteractTrigger`, layer InteractableObject, tag InteractTrigger) next to the trap, not a child of it (a landmine reacts to colliders on it), enabled only while the trap is off. |
+| (same postfixes as above since 0.4.2; 0.4.0 to 0.4.1 had their own) `Turret.Start()`, `Landmine.Start()`, `SpikeRoofTrap.Start()`, every player | Postfix: a `Switch on : [E]` trigger (`InteractTrigger`, layer InteractableObject, tag InteractTrigger) next to the trap, not a child of it (a landmine reacts to colliders on it), enabled only while the trap is off. |
 | `TerminalAccessibleObject.CallFunctionFromTerminal()` (0.4.0, every player) | Prefix: a trap that's off while its code isn't cooling down is switched on at once, and the original is skipped; otherwise the original runs. |
 
 **Other mods (only when installed):**
@@ -191,6 +191,12 @@ build anywhere. The release zip holds only `manifest.json`, `icon.png`, `README.
 `CHANGELOG.md`, `LICENSE` and `BepInEx/plugins/NoUnfairTraps/NoUnfairTraps.dll`.
 
 ## Testing
+
+**0.4.2 (2026-12-09), slimmer patches** (the hold-E switch is now added from the same Turret/Landmine/SpikeRoofTrap.Start
+postfixes that check each trap: 10 game patches instead of 13). Debug build, `--nut-test`, two game copies on Titan with
+the Core essentials and Blame Finder: host and client each pass every check (turrets and spike traps off, landmines hidden,
+prompts on every switched-off trap, E and the terminal code switch one on, a trap that's on still goes off with its code);
+0 host/client differences, 0 reparent errors, nothing from No Unfair Traps in Blame Finder's reports.
 
 **0.4.1 (2026-12-09), game test without Company R&D on the default modes** (Debug build, `--nut-test --nut-defaults`,
 Modpack Builder's smoke test with the Core essentials set and Blame Finder; every Mode left on `CompanyRnD`):

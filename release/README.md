@@ -98,6 +98,7 @@ Not yet played by two people; this is a pre-release until then.
 | 2026-12-05 | 0.3.1: solo, Experimentation, with DawnLib and Bozoros | 0 errors; DawnLib's traps follow the switches. |
 | 2026-12-08 | 0.4.0: four solo runs on Titan and Artifice | Spawned-off turrets and spike traps, hidden landmines, E and terminal codes switch them on: all checks pass. |
 | 2026-12-09 | 0.4.1: three solo runs on Titan without Company R&D, default modes | Turrets and spike traps off, landmines as in the game, one log warning, E and terminal codes work. The first run rolled no turrets (a test fault, fixed); the other two pass. |
+| 2026-12-09 | 0.4.2: two game copies (host + client) on Titan | Every check passes on both: traps off, prompts, E and terminal codes; 0 host/client differences. |
 | 2026-12-09 | 0.4.1: two game copies over LAN, Titan | 0 differences. |
 | 2026-12-08 | 0.4.0: solo with Company R&D, Titan | Research projects added, traps as in the game until researched. All pass. |
 | 2026-12-08 | 0.4.0: two game copies over LAN, Titan | Every check passes on host and client; 0 differences. |

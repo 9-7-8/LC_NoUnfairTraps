@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.2
+- Smaller: the switch-on prompt is added from the same three trap patches that check each trap, instead of three more of its own (10 game patches instead of 13). No change in what you see.
+
 ## 0.4.1
 
 - Changed: without Company R&D, the default `CompanyRnD` mode now works like 0.3 did: turrets and spike roof traps spawn switched off (hold E or type their terminal code to switch one on), every other trap works as in the game. The log says so once. In 0.4.0 it did nothing without Company R&D. Set a trap's Mode to choose yourself.
