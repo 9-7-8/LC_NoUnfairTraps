@@ -113,7 +113,8 @@ namespace NoUnfairTrapsMod
                 }
             }
             if (!(addUnlock is Func<string, string, string, string[], string[], bool> add)) return;
-            string what = CanSwitchOff(key) ? $"{names[key]}s spawn switched off. Hold E at one, or type its code at the terminal, to switch it on." : $"{names[key]}s stop spawning.";
+            string many = names[key].EndsWith("s") ? names[key] : names[key] + "s";
+            string what = CanSwitchOff(key) ? $"{many} spawn switched off. Hold E at one, or type its code at the terminal, to switch it on." : $"{many} stop spawning.";
             string[] tags = key == Turrets ? new[] { "electronic" } : key == Landmines ? new[] { "explosive" } : key == Spikes ? new[] { "metal" } : new[] { "electronic" };
             string[] items = key == Turrets ? new[] { "Remote", "Disarmed turret" } : key == Landmines ? new[] { "Disarmed landmine" } : null;
             try { add(ResearchId(key), names[key] + " Shut-Off", what, tags, items); }
@@ -208,6 +209,21 @@ namespace NoUnfairTrapsMod
             return key;
         }
 
+        /// <summary>0.4.4: a mob Extermination Crew counts as a trap (EnemyTraps). Known traps default to CompanyRnD, like the game's and
+        /// the known modded traps; it has no off state, so SpawnOff (and CompanyRnD once researched) hides it. Without Company R&amp;D,
+        /// CompanyRnD leaves it as in the game (NoCrdDefault).</summary>
+        internal static string DiscoverMob(string key, string name)
+        {
+            if (string.IsNullOrEmpty(key)) return null;
+            if (!modes.ContainsKey(key))
+            {
+                Bind(key, name, $"{name}, a mob that can't move at all, so Extermination Crew counts it as a trap. It has no off state, so SpawnOff (and CompanyRnD once researched) hides it: it is removed right after it spawns." + ModesText);
+                Plugin.Log.LogInfo($"Trap mob found: {name} (Extermination Crew counts it as a trap). Its setting is [{Section(key)}] Mode, {modes[key].Value}.");
+                LethalConfigSupport.TryRegister(Plugin.Cfg, Plugin.Description, Plugin.Log, Section(key) + "/Mode");
+            }
+            return key;
+        }
+
         /// <summary>Gives every trap in every moon's list a switch, and remembers their prefabs for spotting copies.</summary>
         internal static void DiscoverLevels()
         {
@@ -222,6 +238,7 @@ namespace NoUnfairTrapsMod
                     string kind = KindOfHazard(prefab);
                     if (no != null) byPrefab[no.PrefabIdHash] = kind;
                 }
+            EnemyTraps.DiscoverLevels(levels);
         }
 
         /// <summary>The kind of a spawned networked object, or null if it isn't a trap.</summary>
@@ -296,7 +313,8 @@ namespace NoUnfairTrapsMod
         {
             var all = Distinct((level?.indoorMapHazards ?? Array.Empty<IndoorMapHazard>()).Where(h => h?.hazardType?.prefabToSpawn != null).Select(h => h.hazardType));
             string list = all.Count == 0 ? "none" : string.Join(", ", all.Select(t => NameOf(t) + (IsOff(KindOfHazard(t.prefabToSpawn)) ? " (off)" : "")));
-            Plugin.Log.LogInfo($"Traps on {level?.PlanetName}: {list}. Switched off: {OffList()}. ReplaceRemovedWith = {Plugin.ReplaceWith?.Value}");
+            string mobs = EnemyTraps.OnLevel(level);
+            Plugin.Log.LogInfo($"Traps on {level?.PlanetName}: {list}.{(mobs != null ? " Trap mobs: " + mobs + "." : "")} Switched off: {OffList()}. ReplaceRemovedWith = {Plugin.ReplaceWith?.Value}");
         }
     }
 }

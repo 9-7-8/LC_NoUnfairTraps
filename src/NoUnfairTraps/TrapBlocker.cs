@@ -39,6 +39,9 @@ namespace NoUnfairTrapsMod
 
         static void Count(Dictionary<string, int> d, string k) => d[k] = d.TryGetValue(k, out var n) ? n + 1 : 1;
 
+        /// <summary>A trap (or trap mob) removed after it spawned, for the round's log line.</summary>
+        internal static void Removed(string kind) { round = true; Count(removed, kind); }
+
         // ---- 3. switches for every trap on the moons ----
 
         [HarmonyPatch(typeof(StartOfRound), "Start"), HarmonyPostfix, HarmonyPriority(Priority.Last)]
@@ -152,6 +155,7 @@ namespace NoUnfairTrapsMod
                 if (no == null || !Plugin.On) return;
                 var nm = NetworkManager.Singleton;
                 if (nm == null || !nm.IsServer) return;
+                if (EnemyTraps.Check(no)) return;   // 0.4.4: a mob that is a trap
                 string kind = Traps.KindOfSpawned(no);
                 if (Traps.SpawnsOff(kind)) { if (shut.Add(no.GetInstanceID())) Runner.Get().StartCoroutine(ShutLater(no, kind)); return; }
                 if (!Traps.IsOff(kind) || !queued.Add(no.GetInstanceID())) return;

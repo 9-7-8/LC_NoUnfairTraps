@@ -19,6 +19,8 @@ or leave it **as in the game**. Turrets, landmines, spike roof traps, steam valv
 - **Works with modded traps.** Traps from other mods get their own switch automatically, by name: Big Bertha and the
   Old Seamine (Surfaced), banana peels and gullible writing (Bozoros), SCP-106's corrosion traps, and anything new a
   moon or interior brings.
+- **Mobs that can't move count too.** With Extermination Crew installed, the mobs it calls traps (the Vile Vending
+  Machine, Spark Tower, Tour Bus, Cadaver Growths) get the same choice: research their shut-off, or hide them outright.
 - **No more trap days.** With Brutal Company Minus or Emergency Dice installed, their events for switched-off traps
   (Turrets, Warzone, Spike Traps, Turret hell, Mine overflow and the rest) never come up: you get their other events
   instead, so the chaos stays.

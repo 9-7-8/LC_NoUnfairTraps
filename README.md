@@ -11,10 +11,10 @@ the store page.
 - **Store page (player-facing):** [release/README.md](release/README.md). Not on Thunderstore yet; the
   Thunderstore-format zip is on the [GitHub releases](https://github.com/9-7-8/LC_NoUnfairTraps/releases) page.
 - **Changelog:** [release/CHANGELOG.md](release/CHANGELOG.md). **Licence:** GPL-3.0, [LICENSE](LICENSE).
-- Plugin GUID `nine78.nounfairtraps`, version 0.4.0. Was **No Turrets** (`nine78.noturrets`, repo LC_NoTurrets,
+- Plugin GUID `nine78.nounfairtraps`, version 0.4.4. Was **No Turrets** (`nine78.noturrets`, repo LC_NoTurrets,
   0.1.0 and 0.2.0) until 0.3.0: new GUID, so settings start fresh.
 - Hard dependency: BepInEx 5. Soft dependencies (only so they load first when installed): LethalConfig, Brutal
-  Company Minus, Emergency Dice Updated, Company R&D (0.4.0: its `Api.AddUnlock` / `Api.IsResearched`, in the Company R&D build after 2026-12-08). Other mods are found at run time by GUID and reached by reflection.
+  Company Minus, Emergency Dice Updated, Company R&D (0.4.0: its `Api.AddUnlock` / `Api.IsResearched`, in the Company R&D build after 2026-12-08), Extermination Crew (0.4.4: its `Api.IsTrap`). Other mods are found at run time by GUID and reached by reflection.
 - **Status: pre-release.** 0.4.1 ran in the game without Company R&D on its defaults (solo Titan, LAN). 0.4.0 ran in the game: solo on Titan and Artifice (with and without Company R&D) and with two
   game copies over LAN; not played by two people yet. See [Testing](#testing).
 
@@ -121,6 +121,28 @@ bundle read (scripts, GameObjects, `SpawnSyncedObject` / `RandomMapObject` targe
   Upgrades, SCPContainer, Wheelbarrow, SolidLib, SnowyLib, TestAccountCore, itolib, Biodiversity, Locker, Lethal
   Anomalies.
 
+## Mobs that are traps (0.4.4)
+
+The owner's rule (2026-12-13): a mob that can't move at all counts as a trap in all of our mods, and "our No Unfair Traps mod should
+cover these new things considered as traps". Extermination Crew decides which mobs those are; this mod asks it by reflection
+(`ExterminationCrew.Api.IsTrap(EnemyType)`, Extermination Crew 0.4.20 or later, soft dependency `nine78.exterminationcrew`), so its
+lists and its `Counting/Traps` / `Counting/NotTraps` settings decide here too. Without it, nothing here runs. `EnemyTraps.cs`.
+
+How each rule of this mod applies to them:
+
+| Rule | For trap mobs |
+|---|---|
+| A `[Trap: <name>]` Mode per trap | Yes: bound when the moons' enemy lists are read (`StartOfRound.Start`), named after the mob (`Trap: VileVendingMachine`), logged "Trap mob found". Default `CompanyRnD`, like every known trap. |
+| `Hide` | Yes: on the host, two frames after the mob spawns, `RoundManager.DespawnEnemyOnServer` (its spawn power is given back). Logged and counted in the round's "removed" line. |
+| `SpawnOff` | As `Hide`: a mob has no off state this mod can set (the same as the modded traps). |
+| `CompanyRnD` | Yes: a Company R&D project "<name> Shut-Off" ("... stop spawning"); once researched, as `Hide`. Without Company R&D: as in the game (only turrets and spike roof traps are switched off then). |
+| Hold E / terminal code to switch on | No: nothing is left to switch on. |
+| The game's trap placement (`indoorMapHazards`) | No: mobs spawn from the enemy lists, not the trap list; they are removed after spawning instead. |
+| `ReplaceRemovedWith` | No: a map trap where a mob stood (often outside, where map traps never go) isn't a fair swap. |
+| Other mods' trap events (`RemoveTrapEvents`) | No: Brutal Company Minus and Emergency Dice have no events that spawn these mobs. |
+| Left alone when part of a monster, player, item or vehicle | Not needed: the check is on the mob itself. |
+| The landing and end-of-round log lines | Yes: "Trap mobs: Vile Vending Machine (off), ..." on landing; removals in the round's line. |
+
 ## Other mods' trap events
 
 Both are soft dependencies (GUID via `Chainloader.PluginInfos`, reflection). A version other than the one checked
@@ -173,6 +195,7 @@ Notes:
 - `src/NoUnfairTraps/SelfTest/SelfTest.cs`: the game test, Debug builds only (the Release build leaves the folder out).
 - `src/NoUnfairTraps/TrapBlocker.cs`: the game patches; `Runner` (hidden `DontDestroyOnLoad` object for the waits).
 - `src/NoUnfairTraps/TrapEvents.cs`: Brutal Company Minus and Emergency Dice.
+- `src/NoUnfairTraps/EnemyTraps.cs`: mobs Extermination Crew counts as traps (0.4.4).
 - `src/NoUnfairTraps/ModHooks.cs`: DawnLib, PSCP106, Emergency Dice custom trap effects.
 - `src/NoUnfairTraps/LethalConfigSupport.cs`: the LethalConfig helper shared with our other mods.
 
