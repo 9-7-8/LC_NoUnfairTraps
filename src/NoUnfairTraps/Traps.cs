@@ -58,7 +58,8 @@ namespace NoUnfairTrapsMod
         internal static void BindVanilla()
         {
             ForgetOldSwitches();
-            Bind(Turrets, "Turret", "Turrets (the game's machine-gun turrets, prefab TurretContainer)." + ModesText);
+            // turrets default to SpawnOff (the owner, 2026-12-12 play night: "the turrets in the modpack should spawn turned off by default")
+            Bind(Turrets, "Turret", "Turrets (the game's machine-gun turrets, prefab TurretContainer). Default SpawnOff." + ModesText, TrapMode.SpawnOff);
             Bind(Landmines, "Landmine", "Landmines (the game's, prefab Landmine)." + ModesText);
             Bind(Spikes, "Spike Trap", "Spike roof traps (the game's ceiling-to-floor crushers, prefab SpikeRoofTrapHazard)." + ModesText);
             Bind(Valves, "Steam Valve", "Steam valves (the game's SteamValveHazard; in v81 they fog the room). They have no off state, so SpawnOff (and CompanyRnD once researched) hides them." + ModesText);

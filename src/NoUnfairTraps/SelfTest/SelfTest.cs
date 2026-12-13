@@ -104,7 +104,7 @@ namespace NoUnfairTrapsMod
                 if (defaults)
                 {
                     Check("mines_as_in_game", mines.All(m => m.mineActivated), $"{mines.Count(m => m.mineActivated)} of {mines.Length} landmines on (CompanyRnD without Company R&D: as in the game)");
-                    Check("modes_default", Traps.Mode(Traps.Turrets) == TrapMode.CompanyRnD && Traps.Mode(Traps.Spikes) == TrapMode.CompanyRnD && Traps.Mode(Traps.Landmines) == TrapMode.CompanyRnD, "turrets, spike traps and landmines are on their default, CompanyRnD");
+                    Check("modes_default", Traps.Mode(Traps.Turrets) == TrapMode.SpawnOff && Traps.Mode(Traps.Spikes) == TrapMode.CompanyRnD && Traps.Mode(Traps.Landmines) == TrapMode.CompanyRnD, "turrets on their default SpawnOff; spike traps and landmines on theirs, CompanyRnD");
                     Check("one_warning", Traps.WarnedNoCrd, "the log says once that Company R&D isn't installed");
                 }
                 else Check("mines_hidden", mines.Length == 0, $"{mines.Length} landmines (Hide)");

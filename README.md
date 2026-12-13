@@ -58,7 +58,7 @@ the store page.
 | `General/Enabled` | `true` | The whole mod. |
 | `General/ReplaceRemovedWith` | `None` | `None` = nothing in their place. `Random` = a random kept trap on this moon (any moon's if it has none; in the mineshaft only traps allowed there). Or a kept trap's name (hazard prefab name or `IndoorMapHazardType` name; case, spaces and punctuation ignored; a unique start is enough). Plain text, because modded trap names are only known once levels load. |
 | `General/RemoveTrapEvents` | `true` | Other mods' events for switched-off traps aren't picked (see below). |
-| `Trap: Turrets/Mode` | `CompanyRnD` | The game's turrets (any prefab with a `Turret` component). |
+| `Trap: Turrets/Mode` | `SpawnOff` (since 0.4.3) | The game's turrets (any prefab with a `Turret` component). |
 | `Trap: Landmines/Mode` | `CompanyRnD` | The game's landmines (`Landmine` component). |
 | `Trap: SpikeRoofTraps/Mode` | `CompanyRnD` | The game's spike roof traps, the ceiling-to-floor crushers (`SpikeRoofTrap` component, prefab `SpikeRoofTrapHazard`). |
 | `Trap: SteamValves/Mode` | `CompanyRnD` | The game's steam valves (`SteamValveHazard`; no off state, so switched off = hidden). |

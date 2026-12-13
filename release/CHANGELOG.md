@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.3
+- Changed: turrets now spawn switched off by default (`Trap: Turrets/Mode` = `SpawnOff`), so they are no longer a Company R&D project unless you set them back to `CompanyRnD`. Hold E at one, or type its terminal code, to switch it on. A settings file that already has a turret Mode keeps it.
+
 ## 0.4.2
 - Smaller: the switch-on prompt is added from the same three trap patches that check each trap, instead of three more of its own (10 game patches instead of 13). No change in what you see.
 

@@ -12,8 +12,8 @@ or leave it **as in the game**. Turrets, landmines, spike roof traps, steam valv
 
 ## Why install it
 
-- **Pick your own danger.** Four choices per trap. With Company R&D installed, every trap starts as a research project:
-  research "Turret Shut-Off" and turrets spawn switched off from then on.
+- **Pick your own danger.** Four choices per trap. Turrets start switched off. With Company R&D installed, every other
+  trap starts as a research project: research "Landmine Shut-Off" and landmines spawn switched off from then on.
 - **Switched off, not gone.** A switched-off turret or mine is still there: walk up and hold E, or punch in its code
   at the terminal, to switch it back on (for the brave, or for the monsters).
 - **Works with modded traps.** Traps from other mods get their own switch automatically, by name: Big Bertha and the
