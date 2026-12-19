@@ -35,7 +35,7 @@ namespace NoUnfairTrapsMod
                 {
                     try
                     {
-                        var m = AccessTools.TypeByName("ExterminationCrew.Api")?.GetMethod("IsTrap", new[] { typeof(EnemyType) });
+                        var m = TypeFinder.Find("ExterminationCrew.Api")?.GetMethod("IsTrap", new[] { typeof(EnemyType) });
                         if (m != null) isTrap = (Func<EnemyType, bool>)Delegate.CreateDelegate(typeof(Func<EnemyType, bool>), m);
                         else Plugin.Log.LogWarning("Extermination Crew has no Api.IsTrap (0.4.20 or later has it), so its trap mobs aren't covered.");
                     }

@@ -86,8 +86,8 @@ namespace NoUnfairTrapsMod
 
             internal static void Setup(Harmony harmony)
             {
-                var manager = AccessTools.TypeByName("BrutalCompanyMinus.Minus.EventManager") ?? throw new Exception("no EventManager");
-                var mevent = AccessTools.TypeByName("BrutalCompanyMinus.Minus.MEvent") ?? throw new Exception("no MEvent");
+                var manager = TypeFinder.Find("BrutalCompanyMinus.Minus.EventManager") ?? throw new Exception("no EventManager");
+                var mevent = TypeFinder.Find("BrutalCompanyMinus.Minus.MEvent") ?? throw new Exception("no MEvent");
                 eventsField = AccessTools.Field(manager, "events") ?? throw new Exception("no EventManager.events");
                 spawnWithField = AccessTools.Field(mevent, "EventsToSpawnWith") ?? throw new Exception("no MEvent.EventsToSpawnWith");
                 nameMethod = AccessTools.Method(mevent, "Name") ?? throw new Exception("no MEvent.Name");
@@ -96,7 +96,7 @@ namespace NoUnfairTrapsMod
                 var hooked = new List<string>();
                 foreach (var kv in Events)
                 {
-                    var t = AccessTools.TypeByName("BrutalCompanyMinus.Minus.Events." + kv.Key);
+                    var t = TypeFinder.Find("BrutalCompanyMinus.Minus.Events." + kv.Key);
                     var exec = t == null ? null : AccessTools.DeclaredMethod(t, "Execute");
                     if (exec == null) continue;
                     AddBackstop(harmony, exec, kv.Value);
@@ -167,10 +167,10 @@ namespace NoUnfairTrapsMod
 
             internal static void Setup(Harmony harmony)
             {
-                die = AccessTools.TypeByName("MysteryDice.Dice.DieBehaviour") ?? throw new Exception("no DieBehaviour");
-                gal = AccessTools.TypeByName("MysteryDice.Gal.DiceGalAI");
+                die = TypeFinder.Find("MysteryDice.Dice.DieBehaviour") ?? throw new Exception("no DieBehaviour");
+                gal = TypeFinder.Find("MysteryDice.Gal.DiceGalAI");
                 var post = new HarmonyMethod(typeof(Dice), nameof(PurgePatch));
-                var main = AccessTools.TypeByName("MysteryDice.MysteryDice");
+                var main = TypeFinder.Find("MysteryDice.MysteryDice");
                 var registering = AccessTools.GetDeclaredMethods(die).Where(m => m.Name == "Config" && m.IsStatic).ToList();
                 if (main != null) registering.AddRange(AccessTools.GetDeclaredMethods(main).Where(m => m.Name == "RegisterNewEffect" || m.Name == "MainRegisterNewEffect"));
                 foreach (var m in registering) harmony.Patch(m, postfix: post);

@@ -33,7 +33,7 @@ namespace NoUnfairTrapsMod
         /// game's Mono ("IL Compile Error", 0.3.0). Each part is hooked on its own, so one failing leaves the other.</summary>
         static void Dawn(Harmony harmony)
         {
-            var handler = AccessTools.TypeByName("Dawn.MapObjectRegistrationHandler") ?? throw new Exception("no MapObjectRegistrationHandler");
+            var handler = TypeFinder.Find("Dawn.MapObjectRegistrationHandler") ?? throw new Exception("no MapObjectRegistrationHandler");
             weightsMethod = AccessTools.Method(handler, "UpdateIndoorMapHazardSpawnWeightsOnLevel");
             outsideMethod = AccessTools.Method(handler, "HandleSpawningOutsideObjects");
             bool inside = false, outside = false;
@@ -49,8 +49,8 @@ namespace NoUnfairTrapsMod
             }
             catch (Exception e) { Plugin.Log.LogWarning("DawnLib inside traps: couldn't hook its curve update: " + e.Message); }
 
-            var info = AccessTools.TypeByName("Dawn.DawnOutsideMapObjectInfo");
-            var parent = AccessTools.TypeByName("Dawn.DawnMapObjectInfo");
+            var info = TypeFinder.Find("Dawn.DawnOutsideMapObjectInfo");
+            var parent = TypeFinder.Find("Dawn.DawnMapObjectInfo");
             parentInfo = info == null ? null : AccessTools.Property(info, "ParentInfo");
             outsideObject = info == null ? null : AccessTools.Property(info, "SpawnableOutsideObject");
             hasNetworkObject = parent == null ? null : AccessTools.Property(parent, "HasNetworkObject");
@@ -139,7 +139,7 @@ namespace NoUnfairTrapsMod
         /// switched off, the host keeps its timer full.</summary>
         static void Scp106(Harmony harmony)
         {
-            var ai = AccessTools.TypeByName("SCP106.Scripts.SCP106EnemyAI") ?? throw new Exception("no SCP106EnemyAI");
+            var ai = TypeFinder.Find("SCP106.Scripts.SCP106EnemyAI") ?? throw new Exception("no SCP106EnemyAI");
             trapTimer = AccessTools.Field(ai, "createTrapTimer") ?? throw new Exception("no createTrapTimer");
             trapDelay = AccessTools.Field(ai, "createTrapDelay") ?? throw new Exception("no createTrapDelay");
             harmony.Patch(AccessTools.Method(ai, "Update"), prefix: new HarmonyMethod(typeof(ModHooks), nameof(BeforeScp106Update)));

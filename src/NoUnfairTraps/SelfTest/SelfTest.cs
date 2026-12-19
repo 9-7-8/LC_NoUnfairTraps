@@ -151,7 +151,7 @@ namespace NoUnfairTrapsMod
                 var mines = FindObjectsOfType<Landmine>().Where(m => !m.hasExploded).ToArray();
                 Fact("traps", $"{turrets.Length} turrets, {mines.Length} landmines, {FindObjectsOfType<SpikeRoofTrap>().Length} spike traps");
                 Check("not_researched_on", turrets.All(t => t.turretActive) && mines.All(m => m.mineActivated), "CompanyRnD, not researched: every trap as in the game");
-                var get = AccessTools.Method(AccessTools.TypeByName("CompanyRnD.Catalog"), "Get");
+                var get = AccessTools.Method(TypeFinder.Find("CompanyRnD.Catalog"), "Get");
                 var ids = new[] { Traps.Turrets, Traps.Landmines, Traps.Spikes, Traps.Valves }.Select(Traps.ResearchId).ToList();
                 int found = ids.Count(id => get?.Invoke(null, new object[] { id }) != null);
                 Check("research_projects", found == ids.Count, $"{found} of {ids.Count} trap research projects in Company R&D ({string.Join(", ", ids)})");

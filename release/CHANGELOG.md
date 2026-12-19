@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.5
+- Loads faster in big packs. Looking up other mods' types no longer searches every type of every loaded mod each time.
+
 ## 0.4.4
 - New: mobs that can't move at all are traps here too. With Extermination Crew 0.4.20 or later installed, every mob it counts as a trap (the Vile Vending Machine, Lethal Anomalies' Spark Tower and Tour Bus, Cadaver Growths, and any you list in its Counting/Traps setting) gets its own `[Trap: <name>]` Mode like any other trap, defaulting to `CompanyRnD`: with Company R&D, research "Vile Vending Machine Shut-Off" (and so on) and it stops spawning; without Company R&D it stays as in the game until you set its Mode. They have no off state, so `SpawnOff` and `Hide` both mean it's removed right after it spawns. The landing log lists each moon's trap mobs. Without Extermination Crew nothing changes.
 

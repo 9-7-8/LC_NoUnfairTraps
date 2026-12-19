@@ -105,7 +105,7 @@ namespace NoUnfairTrapsMod
                 {
                     try
                     {
-                        var api = AccessTools.TypeByName("CompanyRnD.Api");
+                        var api = TypeFinder.Find("CompanyRnD.Api");
                         addUnlock = AccessTools.MethodDelegate<Func<string, string, string, string[], string[], bool>>(AccessTools.Method(api, "AddUnlock"));
                         researched = AccessTools.MethodDelegate<Func<string, bool>>(AccessTools.Method(api, "IsResearched"));
                     }
