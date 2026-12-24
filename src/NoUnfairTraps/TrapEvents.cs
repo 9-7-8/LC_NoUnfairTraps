@@ -176,14 +176,22 @@ namespace NoUnfairTrapsMod
                 foreach (var m in registering) harmony.Patch(m, postfix: post);
                 var setup = AccessTools.DeclaredMethod(die, "SetupDiceEffects");
                 if (setup != null) harmony.Patch(setup, prefix: post);
-                AddBackstop(harmony, AccessTools.Method("MysteryDice.Effects.ShipTurret:SpawnTurretsShip"), Traps.Turrets);
-                AddBackstop(harmony, AccessTools.Method("MysteryDice.Effects.TurretHell:SpawnTurrets"), Traps.Turrets);
-                AddBackstop(harmony, AccessTools.Method("MysteryDice.Effects.MineOverflow:SpawnMoreMines"), Traps.Landmines);
-                AddBackstop(harmony, AccessTools.Method("MysteryDice.Effects.MineOverflowOutside:SpawnMoreMinesOutside"), Traps.Landmines);
-                AddBackstop(harmony, AccessTools.Method("MysteryDice.Effects.BIGSpike:SpawnBIGSpike"), Traps.Spikes);
-                AddBackstop(harmony, AccessTools.Method("MysteryDice.Effects.SpikeOverflowOutside:SpawnSpikeOutside"), Traps.Spikes);
+                AddBackstop(harmony, Effect("MysteryDice.Effects.ShipTurret", "SpawnTurretsShip"), Traps.Turrets);
+                AddBackstop(harmony, Effect("MysteryDice.Effects.TurretHell", "SpawnTurrets"), Traps.Turrets);
+                AddBackstop(harmony, Effect("MysteryDice.Effects.MineOverflow", "SpawnMoreMines"), Traps.Landmines);
+                AddBackstop(harmony, Effect("MysteryDice.Effects.MineOverflowOutside", "SpawnMoreMinesOutside"), Traps.Landmines);
+                AddBackstop(harmony, Effect("MysteryDice.Effects.BIGSpike", "SpawnBIGSpike"), Traps.Spikes);
+                AddBackstop(harmony, Effect("MysteryDice.Effects.SpikeOverflowOutside", "SpawnSpikeOutside"), Traps.Spikes);
                 int n = Purge();
                 Plugin.Log.LogInfo($"Emergency Dice found: effects for switched-off traps won't be rolled; took {n} out of its lists now. Restart the game after switching a trap back on to get its effects back.");
+            }
+
+            /// <summary>A dice effect's method, or null. Not AccessTools.Method("Type:Method"): that form finds the type with
+            /// AccessTools.TypeByName, the walk over every loaded type that TypeFinder is there to avoid.</summary>
+            static MethodInfo Effect(string type, string method)
+            {
+                var t = TypeFinder.Find(type);
+                return t != null ? AccessTools.Method(t, method) : null;
             }
 
             static void PurgePatch() => Purge();

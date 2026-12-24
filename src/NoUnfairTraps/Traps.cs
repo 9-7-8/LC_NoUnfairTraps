@@ -23,6 +23,7 @@ namespace NoUnfairTrapsMod
         static readonly Dictionary<string, ConfigEntry<TrapMode>> modes = new Dictionary<string, ConfigEntry<TrapMode>>(StringComparer.OrdinalIgnoreCase);
         static readonly Dictionary<string, string> names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         static readonly Dictionary<uint, string> byPrefab = new Dictionary<uint, string>();   // NetworkObject.PrefabIdHash -> kind (null = not a trap)
+        static readonly Dictionary<int, string> hazardKinds = new Dictionary<int, string>();   // hazard-list prefab's instance id -> kind
         static Func<string, bool> researched;
         static Delegate addUnlock;
         static bool crdChecked, warnedNoCrd;
@@ -188,7 +189,10 @@ namespace NoUnfairTrapsMod
         internal static string KindOfHazard(GameObject prefab)
         {
             if (prefab == null) return null;
-            return KindByComponents(prefab) ?? KindByName(prefab.name) ?? Discover(Clean(prefab.name), $"A trap from another mod (prefab {prefab.name}, found in the moons' trap lists)");
+            // asked for every hazard entry of every moon on each landing; a prefab's components don't change, so it is looked at once
+            int id = prefab.GetInstanceID();
+            if (hazardKinds.TryGetValue(id, out var known)) return known;
+            return hazardKinds[id] = KindByComponents(prefab) ?? KindByName(prefab.name) ?? Discover(Clean(prefab.name), $"A trap from another mod (prefab {prefab.name}, found in the moons' trap lists)");
         }
 
         static string KindByName(string name)

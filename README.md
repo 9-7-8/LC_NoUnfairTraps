@@ -11,7 +11,7 @@ the store page.
 - **Store page (player-facing):** [release/README.md](release/README.md). Not on Thunderstore yet; the
   Thunderstore-format zip is on the [GitHub releases](https://github.com/9-7-8/LC_NoUnfairTraps/releases) page.
 - **Changelog:** [release/CHANGELOG.md](release/CHANGELOG.md). **Licence:** GPL-3.0, [LICENSE](LICENSE).
-- Plugin GUID `nine78.nounfairtraps`, version 0.4.7. Was **No Turrets** (`nine78.noturrets`, repo LC_NoTurrets,
+- Plugin GUID `nine78.nounfairtraps`, version 0.4.8. Was **No Turrets** (`nine78.noturrets`, repo LC_NoTurrets,
   0.1.0 and 0.2.0) until 0.3.0: new GUID, so settings start fresh.
 - Hard dependency: BepInEx 5. Soft dependencies (only so they load first when installed): LethalConfig, Brutal
   Company Minus, Emergency Dice Updated, Company R&D (0.4.0: its `Api.AddUnlock` / `Api.IsResearched`, in the Company R&D build after 2026-12-08), Extermination Crew (0.4.4: its `Api.IsTrap`). Other mods are found at run time by GUID and reached by reflection.
@@ -191,7 +191,7 @@ Notes:
 ## Files
 
 - `src/NoUnfairTraps/Plugin.cs`: settings, start-up.
-- `src/NoUnfairTraps/Traps.cs`: recognising traps, their switches, picking replacements.
+- `src/NoUnfairTraps/Traps.cs`: recognising traps (each trap-list prefab is looked at once and its kind remembered), their switches, picking replacements.
 - `src/NoUnfairTraps/SwitchOn.cs`: switching a trap back on (E and the terminal code).
 - `src/NoUnfairTraps/SelfTest/SelfTest.cs`: the game test, Debug builds only (the Release build leaves the folder out).
 - `src/NoUnfairTraps/TrapBlocker.cs`: the game patches; `Runner` (hidden `DontDestroyOnLoad` object for the waits).
@@ -199,6 +199,7 @@ Notes:
 - `src/NoUnfairTraps/EnemyTraps.cs`: mobs Extermination Crew counts as traps (0.4.4).
 - `src/NoUnfairTraps/ModHooks.cs`: DawnLib, PSCP106, Emergency Dice custom trap effects.
 - `src/NoUnfairTraps/LethalConfigSupport.cs`: the LethalConfig helper shared with our other mods.
+- `src/NoUnfairTraps/TypeFinder.cs`: finds other mods' types by full name without `AccessTools.TypeByName` (nor its hidden form, `AccessTools.Method("Type:Method")`), which walks every loaded type.
 
 ## Building
 

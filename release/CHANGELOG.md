@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.8
+- Starts about 2 seconds faster in big packs when Emergency Dice is installed: finding its six trap effects no longer searches every type of every loaded mod (0.4.5 missed these six).
+- A little less work on each landing: each moon's trap prefabs are looked at once per game session, not again on every landing.
+
 ## 0.4.7
 - Game test only (Debug builds; nothing changes in play): with Company R&D, the research check now expects a project only for traps whose Mode is `CompanyRnD`. Since 0.4.3 turrets default to `SpawnOff`, so they are rightly not a project, and the test reported "3 of 4". The not-researched check also follows each trap's Mode, and the log lists the modes and any trap that isn't a project.
 
