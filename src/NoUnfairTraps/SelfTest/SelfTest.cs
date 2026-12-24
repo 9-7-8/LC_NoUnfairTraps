@@ -10,7 +10,7 @@ namespace NoUnfairTrapsMod
     /// Modpack Builder's smoke test (which hosts and lands). Without Company R&amp;D it sets Turrets and Landmines to SpawnOff
     /// and SpikeRoofTraps to SpawnOff (Landmines Hide), then once landed checks every turret and mine is off with a switch-on prompt, no spike
     /// trap is left, and that E (the prompt's action) and the terminal code each switch one back on. With Company R&amp;D it
-    /// keeps the default (CompanyRnD, not researched): traps work as in the game and each trap is a research project.
+    /// keeps the default modes (not researched): each trap as its Mode says, and each CompanyRnD-mode trap is a research project.
     /// Lines start "NUT FACT" / "NUT PASS|FAIL".</summary>
     internal static class SelfTest
     {
@@ -150,11 +150,22 @@ namespace NoUnfairTrapsMod
                 var turrets = FindObjectsOfType<Turret>();
                 var mines = FindObjectsOfType<Landmine>().Where(m => !m.hasExploded).ToArray();
                 Fact("traps", $"{turrets.Length} turrets, {mines.Length} landmines, {FindObjectsOfType<SpikeRoofTrap>().Length} spike traps");
-                Check("not_researched_on", turrets.All(t => t.turretActive) && mines.All(m => m.mineActivated), "CompanyRnD, not researched: every trap as in the game");
+                // 0.4.7: since 0.4.3 turrets default to SpawnOff, and only a trap whose Mode is CompanyRnD is a research project, so
+                // each trap is checked against its own Mode (the test used to expect all four game traps as projects)
+                var game = new[] { Traps.Turrets, Traps.Landmines, Traps.Spikes, Traps.Valves };
+                Fact("modes", string.Join(", ", game.Select(k => $"{k} {Traps.Mode(k)}")));
+                bool turretsOk = Traps.Mode(Traps.Turrets) == TrapMode.CompanyRnD || Traps.Mode(Traps.Turrets) == TrapMode.Vanilla ? turrets.All(t => t.turretActive)
+                    : Traps.Mode(Traps.Turrets) == TrapMode.SpawnOff ? turrets.All(t => !t.turretActive) : turrets.Length == 0;
+                bool minesOk = Traps.Mode(Traps.Landmines) == TrapMode.CompanyRnD || Traps.Mode(Traps.Landmines) == TrapMode.Vanilla ? mines.All(m => m.mineActivated)
+                    : Traps.Mode(Traps.Landmines) == TrapMode.SpawnOff ? mines.All(m => !m.mineActivated) : mines.Length == 0;
+                Check("not_researched_on", turretsOk && minesOk, $"not researched: each trap as its Mode says (turrets {Traps.Mode(Traps.Turrets)} {turretsOk}, landmines {Traps.Mode(Traps.Landmines)} {minesOk})");
                 var get = AccessTools.Method(TypeFinder.Find("CompanyRnD.Catalog"), "Get");
-                var ids = new[] { Traps.Turrets, Traps.Landmines, Traps.Spikes, Traps.Valves }.Select(Traps.ResearchId).ToList();
-                int found = ids.Count(id => get?.Invoke(null, new object[] { id }) != null);
-                Check("research_projects", found == ids.Count, $"{found} of {ids.Count} trap research projects in Company R&D ({string.Join(", ", ids)})");
+                bool Has(string k) => get?.Invoke(null, new object[] { Traps.ResearchId(k) }) != null;
+                var want = game.Where(k => Traps.Mode(k) == TrapMode.CompanyRnD).ToList();
+                var missing = want.Where(k => !Has(k)).ToList();
+                Check("research_projects", want.Count > 0 && missing.Count == 0, $"{want.Count - missing.Count} of {want.Count} CompanyRnD-mode game traps are Company R&D projects ({string.Join(", ", want.Select(Traps.ResearchId))})" + (missing.Count > 0 ? $"; missing: {string.Join(", ", missing)}" : ""));
+                var others = game.Except(want).ToList();
+                if (others.Count > 0) Fact("not_projects", string.Join(", ", others.Select(k => $"{k} ({Traps.Mode(k)}{(Has(k) ? ", a project from an earlier Mode" : "")})")));
                 yield break;
             }
         }

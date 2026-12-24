@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.7
+- Game test only (Debug builds; nothing changes in play): with Company R&D, the research check now expects a project only for traps whose Mode is `CompanyRnD`. Since 0.4.3 turrets default to `SpawnOff`, so they are rightly not a project, and the test reported "3 of 4". The not-researched check also follows each trap's Mode, and the log lists the modes and any trap that isn't a project.
+
 ## 0.4.6
 - At the Company, trap mobs are left alone, whatever their Mode. The only one there is the Vile Vending Machine that the new add-on Vile Vending At The Company places on purpose (it never spawns on moons with that add-on); with its Shut-Off researched, it used to be removed again. Moons are unchanged.
 
