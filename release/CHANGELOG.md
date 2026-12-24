@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.6
+- At the Company, trap mobs are left alone, whatever their Mode. The only one there is the Vile Vending Machine that the new add-on Vile Vending At The Company places on purpose (it never spawns on moons with that add-on); with its Shut-Off researched, it used to be removed again. Moons are unchanged.
+
 ## 0.4.5
 - Loads faster in big packs. Looking up other mods' types no longer searches every type of every loaded mod each time.
 

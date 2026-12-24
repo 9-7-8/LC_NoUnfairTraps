@@ -11,7 +11,7 @@ the store page.
 - **Store page (player-facing):** [release/README.md](release/README.md). Not on Thunderstore yet; the
   Thunderstore-format zip is on the [GitHub releases](https://github.com/9-7-8/LC_NoUnfairTraps/releases) page.
 - **Changelog:** [release/CHANGELOG.md](release/CHANGELOG.md). **Licence:** GPL-3.0, [LICENSE](LICENSE).
-- Plugin GUID `nine78.nounfairtraps`, version 0.4.4. Was **No Turrets** (`nine78.noturrets`, repo LC_NoTurrets,
+- Plugin GUID `nine78.nounfairtraps`, version 0.4.6. Was **No Turrets** (`nine78.noturrets`, repo LC_NoTurrets,
   0.1.0 and 0.2.0) until 0.3.0: new GUID, so settings start fresh.
 - Hard dependency: BepInEx 5. Soft dependencies (only so they load first when installed): LethalConfig, Brutal
   Company Minus, Emergency Dice Updated, Company R&D (0.4.0: its `Api.AddUnlock` / `Api.IsResearched`, in the Company R&D build after 2026-12-08), Extermination Crew (0.4.4: its `Api.IsTrap`). Other mods are found at run time by GUID and reached by reflection.
@@ -138,6 +138,7 @@ How each rule of this mod applies to them:
 | `CompanyRnD` | Yes: a Company R&D project "<name> Shut-Off" ("... stop spawning"); once researched, as `Hide`. Without Company R&D: as in the game (only turrets and spike roof traps are switched off then). |
 | Hold E / terminal code to switch on | No: nothing is left to switch on. |
 | The game's trap placement (`indoorMapHazards`) | No: mobs spawn from the enemy lists, not the trap list; they are removed after spawning instead. |
+| At the Company (0.4.6) | Never removed there, whatever the Mode: the only trap mob at the Company is the Vile Vending Machine that [Vile Vending At The Company](https://github.com/9-7-8/LC_ModForks/tree/main/VileVendingAtCompany) places on purpose (scene `CompanyBuilding`, checked when it spawns and again before removal). |
 | `ReplaceRemovedWith` | No: a map trap where a mob stood (often outside, where map traps never go) isn't a fair swap. |
 | Other mods' trap events (`RemoveTrapEvents`) | No: Brutal Company Minus and Emergency Dice have no events that spawn these mobs. |
 | Left alone when part of a monster, player, item or vehicle | Not needed: the check is on the mob itself. |

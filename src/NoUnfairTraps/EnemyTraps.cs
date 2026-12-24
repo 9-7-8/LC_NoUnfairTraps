@@ -88,9 +88,14 @@ namespace NoUnfairTrapsMod
             if (ai == null) return false;
             string kind = KindOf(ai.enemyType);
             if (kind == null) return false;
+            // 0.4.6: at the Company a trap mob is left alone. The only one there is the Vile Vending Machine that Vile Vending At The
+            // Company places on purpose (the owner, 2026-12-23: "dying on gordion is funny"); moons are unchanged.
+            if (AtCompany) return true;
             if (Traps.IsOff(kind) && queued.Add(no.GetInstanceID())) Runner.Get().StartCoroutine(RemoveLater(no, ai, kind));
             return true;
         }
+
+        static bool AtCompany => StartOfRound.Instance?.currentLevel != null && StartOfRound.Instance.currentLevel.sceneName == "CompanyBuilding";
 
         static IEnumerator RemoveLater(NetworkObject net, EnemyAI ai, string kind)
         {
@@ -99,7 +104,7 @@ namespace NoUnfairTrapsMod
             for (int i = 0; i < 120 && net != null && !net.IsSpawned; i++) yield return null;
             if (net == null) yield break;
             queued.Remove(net.GetInstanceID());
-            if (!net.IsSpawned || !Traps.IsOff(kind)) yield break;
+            if (!net.IsSpawned || !Traps.IsOff(kind) || AtCompany) yield break;
             try
             {
                 var rm = RoundManager.Instance;
