@@ -37,6 +37,12 @@ namespace NoUnfairTrapsMod
         static readonly HashSet<int> queued = new HashSet<int>(), shut = new HashSet<int>();
         static readonly Dictionary<string, int> switchedOff = new Dictionary<string, int>();
 
+        const int MineshaftDungeonType = 4;        // the game's id for the mineshaft interior
+        const int ReplacementSeedOffset = 7801;    // keeps the replacement picks apart from the game's own use of the map seed
+        const int MaxFramesToSpawn = 120;          // how long a new object is given to finish spawning on the network
+        const float LandingWaitSeconds = 90f, LandingPollSeconds = 0.25f;
+        const float ShutDelaySeconds = 2f;         // after landing (or a later spawn), so every player has the trap
+
         static void Count(Dictionary<string, int> d, string k) => d[k] = d.TryGetValue(k, out var n) ? n + 1 : 1;
 
         /// <summary>A trap (or trap mob) removed after it spawned, for the round's log line.</summary>
@@ -44,7 +50,8 @@ namespace NoUnfairTrapsMod
 
         // ---- 3. switches for every trap on the moons ----
 
-        [HarmonyPatch(typeof(StartOfRound), "Start"), HarmonyPostfix, HarmonyPriority(Priority.Last)]
+        /// <summary>The lobby has loaded with every moon's lists (after other mods' postfixes, which add their traps).</summary>
+        [HarmonyPatch(typeof(StartOfRound), nameof(StartOfRound.Start)), HarmonyPostfix, HarmonyPriority(Priority.Last)]
         static void AfterStart()
         {
             try { Traps.DiscoverLevels(); }
@@ -71,8 +78,8 @@ namespace NoUnfairTrapsMod
             var list = level?.indoorMapHazards;
             if (list == null || list.Length == 0) return;
             Traps.LogAvailable(level);
-            mineshaft = __instance.currentDungeonType == 4;
-            replaceRng = new System.Random(StartOfRound.Instance.randomMapSeed + 7801);
+            mineshaft = __instance.currentDungeonType == MineshaftDungeonType;
+            replaceRng = new System.Random(StartOfRound.Instance.randomMapSeed + ReplacementSeedOffset);
             swappedLevel = level; realHazards = list;
             Filter(level, true);
         }
@@ -116,6 +123,7 @@ namespace NoUnfairTrapsMod
         [HarmonyPatch(typeof(RoundManager), nameof(RoundManager.SpawnMapObjects)), HarmonyPostfix, HarmonyPriority(Priority.First), HarmonyBefore("imabatby.lethallevelloader")]
         static void SpawnMapObjectsPostfix() => Restore();
 
+        /// <summary>The same after an error in the game's placement or another mod's patch: the level asset is never left changed.</summary>
         [HarmonyPatch(typeof(RoundManager), nameof(RoundManager.SpawnMapObjects)), HarmonyFinalizer]
         static void SpawnMapObjectsFinalizer() => Restore();
 
@@ -127,16 +135,20 @@ namespace NoUnfairTrapsMod
 
         // ---- 2. traps spawned any other way ----
 
+        /// <summary>Every networked object any mod spawns passes through here: the one place that sees traps the game's
+        /// own placement didn't make.</summary>
         [HarmonyPatch(typeof(NetworkObject), "SpawnInternal"), HarmonyPostfix]
         static void AfterNetworkSpawn(NetworkObject __instance) => Check(__instance);
 
-        [HarmonyPatch(typeof(Turret), "Start"), HarmonyPostfix]
+        /// <summary>The three traps' Start: reaches traps that are part of an interior tile or moon scene (never spawned
+        /// through code), and runs on every player, which the hold-E switch needs.</summary>
+        [HarmonyPatch(typeof(Turret), nameof(Turret.Start)), HarmonyPostfix]
         static void TurretStart(Turret __instance) => Started(__instance);
 
-        [HarmonyPatch(typeof(Landmine), "Start"), HarmonyPostfix]
+        [HarmonyPatch(typeof(Landmine), nameof(Landmine.Start)), HarmonyPostfix]
         static void LandmineStart(Landmine __instance) => Started(__instance);
 
-        [HarmonyPatch(typeof(SpikeRoofTrap), "Start"), HarmonyPostfix]
+        [HarmonyPatch(typeof(SpikeRoofTrap), nameof(SpikeRoofTrap.Start)), HarmonyPostfix]
         static void SpikeStart(SpikeRoofTrap __instance) => Started(__instance);
 
         /// <summary>A trap object started: on the host, check whether it must go (as above); on everyone, give it its
@@ -155,7 +167,7 @@ namespace NoUnfairTrapsMod
                 if (no == null || !Plugin.On) return;
                 var nm = NetworkManager.Singleton;
                 if (nm == null || !nm.IsServer) return;
-                if (EnemyTraps.Check(no)) return;   // 0.4.4: a mob that is a trap
+                if (EnemyTraps.Check(no)) return;   // a mob that is a trap
                 string kind = Traps.KindOfSpawned(no);
                 if (Traps.SpawnsOff(kind)) { if (shut.Add(no.GetInstanceID())) Runner.Get().StartCoroutine(ShutLater(no, kind)); return; }
                 if (!Traps.IsOff(kind) || !queued.Add(no.GetInstanceID())) return;
@@ -169,7 +181,7 @@ namespace NoUnfairTrapsMod
             // wait so the mod that made it has finished its own loop and set any parent
             yield return null;
             yield return null;
-            for (int i = 0; i < 120 && net != null && !net.IsSpawned; i++) yield return null;
+            for (int i = 0; i < MaxFramesToSpawn && net != null && !net.IsSpawned; i++) yield return null;
             if (net == null) yield break;
             queued.Remove(net.GetInstanceID());
             if (!Traps.IsOff(kind) || !net.IsSpawned) yield break;
@@ -202,10 +214,10 @@ namespace NoUnfairTrapsMod
         {
             yield return null;
             yield return null;
-            for (int i = 0; i < 120 && net != null && !net.IsSpawned; i++) yield return null;
+            for (int i = 0; i < MaxFramesToSpawn && net != null && !net.IsSpawned; i++) yield return null;
             var sor = StartOfRound.Instance;
-            for (float t = 0f; t < 90f && sor != null && !sor.shipHasLanded && !sor.inShipPhase; t += 0.25f) yield return new WaitForSeconds(0.25f);
-            yield return new WaitForSeconds(2f);
+            for (float t = 0f; t < LandingWaitSeconds && sor != null && !sor.shipHasLanded && !sor.inShipPhase; t += LandingPollSeconds) yield return new WaitForSeconds(LandingPollSeconds);
+            yield return new WaitForSeconds(ShutDelaySeconds);
             if (net == null || !net.IsSpawned || !Traps.SpawnsOff(kind)) yield break;
             string why = PartOfSomethingElse(net);
             if (why != null) { Plugin.Log.LogInfo($"Left a {kind} trap on ({net.name}): {why}."); leftAlone++; yield break; }
@@ -259,6 +271,7 @@ namespace NoUnfairTrapsMod
 
         // ---- 4. the log line ----
 
+        /// <summary>The round is over: the one summary line, and the round's counts start again.</summary>
         [HarmonyPatch(typeof(RoundManager), nameof(RoundManager.DespawnPropsAtEndOfRound)), HarmonyPrefix]
         static void EndOfRound(RoundManager __instance)
         {
@@ -268,21 +281,6 @@ namespace NoUnfairTrapsMod
             Plugin.Log.LogInfo($"This round: the game's trap entries switched off: {Fmt(blocked)}; traps spawned another way and removed: {Fmt(removed)}; switched off: {Fmt(switchedOff)}; left alone: {leftAlone}{swaps}.");
             round = false; leftAlone = 0;
             blocked.Clear(); removed.Clear(); replacedWith.Clear(); queued.Clear(); switchedOff.Clear(); shut.Clear();
-        }
-    }
-
-    /// <summary>A hidden object that lives across scenes, to run the short waits in.</summary>
-    internal class Runner : MonoBehaviour
-    {
-        static Runner instance;
-
-        internal static Runner Get()
-        {
-            if (instance != null) return instance;
-            var go = new GameObject("NoUnfairTraps.Runner");
-            DontDestroyOnLoad(go);
-            go.hideFlags = HideFlags.HideAndDontSave;
-            return instance = go.AddComponent<Runner>();
         }
     }
 }

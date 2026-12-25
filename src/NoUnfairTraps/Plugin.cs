@@ -9,7 +9,7 @@ namespace NoUnfairTrapsMod
     /// <summary>The plugin: binds the settings and applies the patches (Traps.cs, TrapBlocker.cs, TrapEvents.cs).
     /// Only the host's copy decides anything: clients with or without it simply see no switched-off traps.</summary>
     [BepInPlugin(Guid, Name, Version)]
-    [BepInDependency("ainavt.lc.lethalconfig", BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency(LethalConfigSupport.Guid, BepInDependency.DependencyFlags.SoftDependency)]
     // soft: only so they load first when installed (their trap events are taken out once they've registered them)
     [BepInDependency(TrapEvents.BcmGuid, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(TrapEvents.DiceGuid, BepInDependency.DependencyFlags.SoftDependency)]
@@ -17,7 +17,7 @@ namespace NoUnfairTrapsMod
     [BepInDependency(EnemyTraps.EcGuid, BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "nine78.nounfairtraps", Name = "No Unfair Traps", Version = "0.4.8";
+        public const string Guid = "nine78.nounfairtraps", Name = "No Unfair Traps", Version = "0.4.9";
         internal const string Description = "Hide any trap, spawn it switched off, or let Company R&D research switching it off. Switch one back on with E or its terminal code.";
         internal static ManualLogSource Log;
         internal static ConfigFile Cfg;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using HarmonyLib;
 using Unity.Netcode;
@@ -8,14 +9,14 @@ using UnityEngine;
 
 namespace NoUnfairTrapsMod
 {
-    /// <summary>What kind of trap something is, and its on/off switch in the [Traps] section. Vanilla traps are
-    /// recognised by their component (Turret, Landmine, SpikeRoofTrap). Other mods' traps are recognised by a known
-    /// component (KnownModded, from a survey of the pack) or by being in some level's indoorMapHazards (then named
-    /// after the prefab). A switch is bound the first time a trap is seen; modded ones default to on (kept).</summary>
     /// <summary>What happens to one kind of trap (her answer, 2026-12-08, Q38): hidden completely, spawned switched off,
     /// switched off once Company R&amp;D has researched it, or as in the game.</summary>
     internal enum TrapMode { Hide, SpawnOff, CompanyRnD, Vanilla }
 
+    /// <summary>What kind of trap something is, and its Mode setting in its own [Trap: name] section. Vanilla traps are
+    /// recognised by their component (Turret, Landmine, SpikeRoofTrap). Other mods' traps are recognised by a known
+    /// component (KnownModded, from a survey of the pack) or by being in some level's indoorMapHazards (then named
+    /// after the prefab). A setting is bound the first time a trap is seen.</summary>
     internal static class Traps
     {
         internal const string Turrets = "Turrets", Landmines = "Landmines", Spikes = "SpikeRoofTraps", Valves = "SteamValves";
@@ -102,7 +103,7 @@ namespace NoUnfairTrapsMod
             if (!crdChecked)
             {
                 crdChecked = true;
-                if (BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(CrdGuid))
+                if (Chainloader.PluginInfos.ContainsKey(CrdGuid))
                 {
                     try
                     {
@@ -141,7 +142,8 @@ namespace NoUnfairTrapsMod
                 if (!warnedNoCrd) { warnedNoCrd = true; Plugin.Log.LogWarning("Some traps are set to CompanyRnD, but Company R&D isn't installed: turrets and spike roof traps spawn switched off (as SpawnOff), the rest work as in the game. Set each trap's Mode to choose yourself."); }
                 return NoCrdDefault(kind);
             }
-            try { return researched(ResearchId(kind)); } catch { return false; }
+            try { return researched(ResearchId(kind)); }
+            catch { return false; }   // Company R&D couldn't answer: treated as not researched (asked often, so no log)
         }
 
         /// <summary>Without Company R&amp;D, a CompanyRnD trap is off only if it's a turret or a spike roof trap (0.3's defaults).</summary>
@@ -155,7 +157,7 @@ namespace NoUnfairTrapsMod
 
         internal static string OffList()
         {
-            // without Company R&D, say what CompanyRnD means for each trap (5hp): turrets and spike roof traps off, the rest as in the game
+            // without Company R&D, say what CompanyRnD means for each trap: turrets and spike roof traps off, the rest as in the game
             bool noCrd = crdChecked && researched == null;
             var list = modes.Where(kv => kv.Value.Value != TrapMode.Vanilla)
                 .Select(kv => $"{kv.Key} {kv.Value.Value}" + (noCrd && kv.Value.Value == TrapMode.CompanyRnD ? (NoCrdDefault(kv.Key) ? " (off: no Company R&D)" : " (as in the game: no Company R&D)") : "")).ToList();
@@ -172,12 +174,13 @@ namespace NoUnfairTrapsMod
             if (go.GetComponentInChildren<Landmine>(true) != null) return Landmines;
             if (go.GetComponentInChildren<SpikeRoofTrap>(true) != null) return Spikes;
             if (go.GetComponentInChildren<SteamValveHazard>(true) != null) return Valves;
-            foreach (var c in go.GetComponentsInChildren<MonoBehaviour>(true))
+            var scripts = go.GetComponentsInChildren<MonoBehaviour>(true);
+            foreach (var c in scripts)
             {
                 if (c == null) continue;
                 if (KnownModded.TryGetValue(c.GetType().FullName ?? "", out var k)) return k.key;
             }
-            foreach (var c in go.GetComponentsInChildren<MonoBehaviour>(true))
+            foreach (var c in scripts)
             {
                 if (c is IIndoorMapHazard)   // a modded trap built on the game's hazard interface
                     return Discover(Clean(c.GetType().Name), $"A trap from another mod ({c.GetType().FullName}, {c.GetType().Assembly.GetName().Name})");
@@ -213,7 +216,7 @@ namespace NoUnfairTrapsMod
             return key;
         }
 
-        /// <summary>0.4.4: a mob Extermination Crew counts as a trap (EnemyTraps). Known traps default to CompanyRnD, like the game's and
+        /// <summary>A mob Extermination Crew counts as a trap (EnemyTraps). Known traps default to CompanyRnD, like the game's and
         /// the known modded traps; it has no off state, so SpawnOff (and CompanyRnD once researched) hides it. Without Company R&amp;D,
         /// CompanyRnD leaves it as in the game (NoCrdDefault).</summary>
         internal static string DiscoverMob(string key, string name)
@@ -290,7 +293,7 @@ namespace NoUnfairTrapsMod
             return starts.Count == 1 ? starts[0] : null;
         }
 
-        static string warned;
+        static string warnedReplacement;   // the ReplaceRemovedWith value already warned about
 
         /// <summary>The trap to put in place of a switched-off one, or null for nothing.</summary>
         internal static IndoorMapHazardType PickReplacement(SelectableLevel level, System.Random rng, bool mineshaft)
@@ -305,9 +308,9 @@ namespace NoUnfairTrapsMod
                 return pool.Count == 0 ? null : pool[rng.Next(pool.Count)];
             }
             var found = Find(here, want) ?? Find(KeptEverywhere(), want);
-            if (found == null && warned != want)
+            if (found == null && warnedReplacement != want)
             {
-                warned = want;
+                warnedReplacement = want;
                 Plugin.Log.LogWarning($"ReplaceRemovedWith is \"{want}\", but no trap that's still on has that name, so nothing is put in their place. Names: {string.Join(", ", KeptEverywhere().Select(NameOf))}");
             }
             return found;

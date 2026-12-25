@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.9
+- Code clean-up; no change in behaviour.
+
 ## 0.4.8
 - Starts about 2 seconds faster in big packs when Emergency Dice is installed: finding its six trap effects no longer searches every type of every loaded mod (0.4.5 missed these six).
 - A little less work on each landing: each moon's trap prefabs are looked at once per game session, not again on every landing.

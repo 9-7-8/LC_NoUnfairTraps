@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
+using System.Runtime.ExceptionServices;
 using HarmonyLib;
 using Unity.Netcode;
 using UnityEngine;
@@ -12,6 +15,8 @@ namespace NoUnfairTrapsMod
     internal static class ModHooks
     {
         internal const string DawnGuid = "com.github.teamxiaolan.dawnlib", Scp106Guid = "project_scp.scp_106";
+        const string Scp106TrapKind = "SCP106CorrosionTraps";   // its key in Traps.KnownModded
+        const int DawnOutsideArguments = 8;                     // what DawnOutside below passes on
         static bool Server => NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
 
         internal static void Setup(Harmony harmony)
@@ -57,7 +62,7 @@ namespace NoUnfairTrapsMod
             try
             {
                 var spawner = AccessTools.Method(handler, "SpawnOutsideMapObjects");
-                if (spawner != null && outsideMethod != null && outsideMethod.GetParameters().Length == 8
+                if (spawner != null && outsideMethod != null && outsideMethod.GetParameters().Length == DawnOutsideArguments
                     && parentInfo != null && outsideObject != null && hasNetworkObject != null)
                 {
                     harmony.Patch(spawner, transpiler: new HarmonyMethod(typeof(ModHooks), nameof(OutsideTranspiler)));
@@ -74,13 +79,13 @@ namespace NoUnfairTrapsMod
         static int insideCalls, outsideCalls;
 
         /// <summary>Right after DawnLib's hook sets the inside traps' curves, before the game places them, filter again.</summary>
-        static System.Collections.Generic.IEnumerable<CodeInstruction> InsideTranspiler(System.Collections.Generic.IEnumerable<CodeInstruction> code)
+        static IEnumerable<CodeInstruction> InsideTranspiler(IEnumerable<CodeInstruction> code)
         {
             insideCalls = 0;
             foreach (var c in code)
             {
                 yield return c;
-                if (c.Calls(weightsMethod)) { insideCalls++; yield return new CodeInstruction(System.Reflection.Emit.OpCodes.Call, AccessTools.Method(typeof(ModHooks), nameof(AfterDawnWeights))); }
+                if (c.Calls(weightsMethod)) { insideCalls++; yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(ModHooks), nameof(AfterDawnWeights))); }
             }
         }
 
@@ -92,12 +97,12 @@ namespace NoUnfairTrapsMod
 
         /// <summary>DawnLib's outside placement call goes through DawnOutside instead (same arguments, all classes, so
         /// they can be passed as object), which skips switched-off traps and otherwise calls DawnLib's method.</summary>
-        static System.Collections.Generic.IEnumerable<CodeInstruction> OutsideTranspiler(System.Collections.Generic.IEnumerable<CodeInstruction> code)
+        static IEnumerable<CodeInstruction> OutsideTranspiler(IEnumerable<CodeInstruction> code)
         {
             outsideCalls = 0;
             foreach (var c in code)
             {
-                if (c.Calls(outsideMethod)) { outsideCalls++; c.opcode = System.Reflection.Emit.OpCodes.Call; c.operand = AccessTools.Method(typeof(ModHooks), nameof(DawnOutside)); }
+                if (c.Calls(outsideMethod)) { outsideCalls++; c.opcode = OpCodes.Call; c.operand = AccessTools.Method(typeof(ModHooks), nameof(DawnOutside)); }
                 yield return c;
             }
         }
@@ -108,7 +113,7 @@ namespace NoUnfairTrapsMod
             try { outsideMethod.Invoke(null, new[] { info, occupied, everyoneRandom, serverRandom, entrances, shipPath, denial, landingNode }); }
             catch (TargetInvocationException e) when (e.InnerException != null)
             {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerException).Throw();
+                ExceptionDispatchInfo.Capture(e.InnerException).Throw();   // DawnLib sees its own error, not reflection's wrapper
             }
         }
 
@@ -148,9 +153,9 @@ namespace NoUnfairTrapsMod
 
         static void BeforeScp106Update(object __instance)
         {
-            if (!Server || !Traps.IsOff("SCP106CorrosionTraps")) return;
+            if (!Server || !Traps.IsOff(Scp106TrapKind)) return;
             try { trapTimer.SetValue(__instance, trapDelay.GetValue(__instance)); }
-            catch { }
+            catch { /* runs every frame, so no log: at worst SCP-106 drops a trap, which is then removed like any spawned one */ }
         }
 
         /// <summary>The switch name for a trap given by name (a prefab name, as other mods' configs use them).</summary>

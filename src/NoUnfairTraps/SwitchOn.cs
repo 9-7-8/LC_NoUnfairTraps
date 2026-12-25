@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using GameNetcodeStuff;
 using HarmonyLib;
@@ -17,6 +18,13 @@ namespace NoUnfairTrapsMod
     internal static class SwitchOn
     {
         internal const string Prompt = "Switch on : [E]";
+        const float HoldSeconds = 1f;
+        const float CheckEverySeconds = 0.25f;           // how often a switch looks at its trap's state
+        const float DefaultBoxSize = 0.8f, MaxBoxSize = 2.5f;
+        const float MaxSpikePartSize = 6f;               // bigger meshes on a spike trap aren't the plate or the spikes
+        static readonly Vector3 TurretBoxSize = new Vector3(1.3f, 1.6f, 1.3f);
+        // the game's InteractTrigger expects these events to exist; made in code, they start out null
+        static readonly string[] TriggerEvents = { "onInteract", "onInteractEarly", "onStopInteract", "onCancelAnimation", "onInteractEarlyOtherClients" };
 
         /// <summary>The game's on/off state of a trap object, or null if it has none we know.</summary>
         internal static bool? IsOn(GameObject go)
@@ -57,10 +65,10 @@ namespace NoUnfairTrapsMod
                 box.enabled = false;
                 var it = go.AddComponent<InteractTrigger>();
                 it.hoverTip = Prompt; it.holdTip = Prompt; it.disabledHoverTip = "";
-                it.holdInteraction = true; it.timeToHold = 1f; it.interactCooldown = false;
+                it.holdInteraction = true; it.timeToHold = HoldSeconds; it.interactCooldown = false;
                 it.oneHandedItemAllowed = true; it.twoHandedItemAllowed = true; it.interactable = false;
                 it.holdingInteractEvent = it.holdingInteractEvent ?? new InteractEventFloat();
-                foreach (var f in new[] { "onInteract", "onInteractEarly", "onStopInteract", "onCancelAnimation", "onInteractEarlyOtherClients" })
+                foreach (var f in TriggerEvents)
                     if (Traverse.Create(it).Field(f).GetValue() == null) Traverse.Create(it).Field(f).SetValue(new InteractEvent());
                 var sw = go.AddComponent<Switch>();
                 sw.trap = trap; sw.box = box; sw.trigger = it;
@@ -71,7 +79,7 @@ namespace NoUnfairTrapsMod
 
         internal class Switch : MonoBehaviour
         {
-            internal static readonly System.Collections.Generic.List<Switch> All = new System.Collections.Generic.List<Switch>();
+            internal static readonly List<Switch> All = new List<Switch>();
             internal GameObject trap;
             internal BoxCollider box;
             internal InteractTrigger trigger;
@@ -92,7 +100,7 @@ namespace NoUnfairTrapsMod
             void Update()
             {
                 if (Time.time < next) return;
-                next = Time.time + 0.25f;
+                next = Time.time + CheckEverySeconds;
                 if (trap == null) { Destroy(gameObject); return; }
                 if (!placed) Place();
                 bool off = Plugin.On && trap.activeInHierarchy && IsOn(trap) == false;
@@ -108,13 +116,13 @@ namespace NoUnfairTrapsMod
                 placed = true;
                 Component part = (Component)trap.GetComponentInChildren<Turret>(true) ?? (Component)trap.GetComponentInChildren<Landmine>(true) ?? trap.GetComponentInChildren<SpikeRoofTrap>(true);
                 Vector3 at = part != null ? part.transform.position : trap.transform.position;
-                var b = new Bounds(at, Vector3.one * 0.8f);
+                var b = new Bounds(at, Vector3.one * DefaultBoxSize);
                 if (part is SpikeRoofTrap)
                 {
-                    foreach (var r in trap.GetComponentsInChildren<MeshRenderer>()) { if (r.enabled && r.bounds.size.magnitude < 6f) b.Encapsulate(r.bounds); }
+                    foreach (var r in trap.GetComponentsInChildren<MeshRenderer>()) { if (r.enabled && r.bounds.size.magnitude < MaxSpikePartSize) b.Encapsulate(r.bounds); }
                 }
-                else if (part is Turret) b.size = new Vector3(1.3f, 1.6f, 1.3f);
-                var size = Vector3.Min(b.size, Vector3.one * 2.5f);
+                else if (part is Turret) b.size = TurretBoxSize;
+                var size = Vector3.Min(b.size, Vector3.one * MaxBoxSize);
                 transform.position = b.center;
                 transform.rotation = Quaternion.identity;
                 box.size = size;

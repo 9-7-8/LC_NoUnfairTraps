@@ -2,13 +2,14 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using BepInEx.Bootstrap;
 using HarmonyLib;
 using Unity.Netcode;
 using UnityEngine;
 
 namespace NoUnfairTrapsMod
 {
-    /// <summary>0.4.4: mobs that are traps. The owner's rule (2026-12-13): a mob that can't move at all (the Vile Vending Machine,
+    /// <summary>Mobs that are traps. The owner's rule (2026-12-13): a mob that can't move at all (the Vile Vending Machine,
     /// Lethal Anomalies' Spark Tower and Tour Bus, Cadaver Growths, ...) counts as a trap in all of our mods, and "our No Unfair Traps
     /// mod should cover these new things considered as traps". Extermination Crew decides which mobs those are
     /// (ExterminationCrew.Api.IsTrap(EnemyType): its own list, monsters.json, ecstats "trap", its Counting/Traps and Counting/NotTraps
@@ -25,13 +26,15 @@ namespace NoUnfairTrapsMod
         static bool looked;
         static readonly Dictionary<EnemyType, string> kinds = new Dictionary<EnemyType, string>();
         static readonly HashSet<int> queued = new HashSet<int>();
+        const string CompanyScene = "CompanyBuilding";
+        const int MaxFramesToSpawn = 120;   // how long a new mob is given to finish spawning on the network
 
         static bool Ready()
         {
             if (!looked)
             {
                 looked = true;
-                if (BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(EcGuid))
+                if (Chainloader.PluginInfos.ContainsKey(EcGuid))
                 {
                     try
                     {
@@ -50,7 +53,8 @@ namespace NoUnfairTrapsMod
         {
             if (t == null || !Ready()) return null;
             bool trap;
-            try { trap = isTrap(t); } catch { trap = false; }
+            try { trap = isTrap(t); }
+            catch { trap = false; }   // Extermination Crew couldn't answer: a monster like any other (asked on every spawn, so no log)
             // asked each time: Extermination Crew's lists can change in its settings while the game runs
             if (!trap) return null;
             if (kinds.TryGetValue(t, out var k)) return k;
@@ -88,20 +92,20 @@ namespace NoUnfairTrapsMod
             if (ai == null) return false;
             string kind = KindOf(ai.enemyType);
             if (kind == null) return false;
-            // 0.4.6: at the Company a trap mob is left alone. The only one there is the Vile Vending Machine that Vile Vending At The
+            // At the Company a trap mob is left alone. The only one there is the Vile Vending Machine that Vile Vending At The
             // Company places on purpose (the owner, 2026-12-23: "dying on gordion is funny"); moons are unchanged.
             if (AtCompany) return true;
             if (Traps.IsOff(kind) && queued.Add(no.GetInstanceID())) Runner.Get().StartCoroutine(RemoveLater(no, ai, kind));
             return true;
         }
 
-        static bool AtCompany => StartOfRound.Instance?.currentLevel != null && StartOfRound.Instance.currentLevel.sceneName == "CompanyBuilding";
+        static bool AtCompany => StartOfRound.Instance?.currentLevel != null && StartOfRound.Instance.currentLevel.sceneName == CompanyScene;
 
         static IEnumerator RemoveLater(NetworkObject net, EnemyAI ai, string kind)
         {
             yield return null;
             yield return null;
-            for (int i = 0; i < 120 && net != null && !net.IsSpawned; i++) yield return null;
+            for (int i = 0; i < MaxFramesToSpawn && net != null && !net.IsSpawned; i++) yield return null;
             if (net == null) yield break;
             queued.Remove(net.GetInstanceID());
             if (!net.IsSpawned || !Traps.IsOff(kind) || AtCompany) yield break;

@@ -164,11 +164,15 @@ namespace NoUnfairTrapsMod
             };
             static readonly string[] Lists = { "AllowedEffects", "AwfulEffects", "BadEffects", "GoodEffects", "GreatEffects", "MixedEffects" };
             static Type die, gal;
+            static FieldInfo[] listFields;   // the Lists on DieBehaviour, looked up once
+            static FieldInfo galEffects;
 
             internal static void Setup(Harmony harmony)
             {
                 die = TypeFinder.Find("MysteryDice.Dice.DieBehaviour") ?? throw new Exception("no DieBehaviour");
                 gal = TypeFinder.Find("MysteryDice.Gal.DiceGalAI");
+                listFields = Lists.Select(name => AccessTools.Field(die, name)).ToArray();
+                galEffects = gal != null ? AccessTools.Field(gal, "GalEffects") : null;
                 var post = new HarmonyMethod(typeof(Dice), nameof(PurgePatch));
                 var main = TypeFinder.Find("MysteryDice.MysteryDice");
                 var registering = AccessTools.GetDeclaredMethods(die).Where(m => m.Name == "Config" && m.IsStatic).ToList();
@@ -200,8 +204,8 @@ namespace NoUnfairTrapsMod
             {
                 if (!Plugin.On) return 0;
                 int n = 0;
-                foreach (var name in Lists) n += PurgeList(AccessTools.Field(die, name));
-                if (gal != null) n += PurgeList(AccessTools.Field(gal, "GalEffects"));
+                foreach (var field in listFields) n += PurgeList(field);
+                n += PurgeList(galEffects);
                 return n;
             }
 
